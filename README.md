@@ -7,13 +7,13 @@ cambia mal, los binarios Arch dejan de funcionar.
 
 | Módulo | Qué define |
 |---|---|
-| `errno` | `Errno` (`repr(i32)`), `Result` |
-| `types` | `Pid`, `Uid`, `Gid`, `Mode`, `Dev`, `Ino`, `Off`, `Size`, constantes `AT_*`, `SEEK_*`, `W*` |
-| `flags` | `OpenFlags`, `MapFlags`, `ProtFlags`, `CloneFlags`, `EpollFlags`, `FutexFlags`, `AccessMode` |
-| `signal` | números de señal y flags de `sigaction` |
-| `structs` | `Timespec`, `Timeval`, `UtsName`, `IoVec`, `PollFd`, `SockaddrIn`, `SockaddrUn`, `Rlimit`, `Statx`, `EpollEvent` |
+| `errno` | `Errno` (`repr(i32)`), `Result` y conversiones `as_i32`/`as_i64`/`from_i32` |
+| `types` | `Pid`, `Uid`, `Gid`, `Mode`, `Dev`, `Ino`, `Off`, `Size`, `ClockId`, `SyscallResult`; constantes `AT_*`, `SEEK_*`, `W*`, `RENAME_*`, `STD*_FILENO` |
+| `flags` | `OpenFlags`, `MapFlags`, `ProtFlags`, `CloneFlags`, `EpollFlags`, `FutexFlags`, `StatxMask`, `AccessMode` |
+| `signal` | `Signal`, números de señal, flags de `sigaction` y modos de `sigprocmask` |
+| `structs` | `Timespec`, `Timeval`, `Stat`, `UtsName`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrUn`, `Rlimit`, `StatxTimestamp`, `Statx`, `LinuxDirent`, `LinuxDirent64`, `EpollEvent` |
 | `syscall` | números x86_64 (`nr::*`) y `MAX_NR` |
-| `time` | `CLOCK_*`, helpers de `Timespec` |
+| `time` | `CLOCK_*`, helpers de `Timespec` y `Timeval` |
 
 ## Reglas
 
@@ -24,15 +24,28 @@ cambia mal, los binarios Arch dejan de funcionar.
 
 ## Estado
 
-Esqueleto inicial (F0). `Statx` es un prefijo conservador; se completará en F2
-cuando `pacman`/`coreutils` lo necesiten. `syscall::nr` cubre L0-L3; el resto se
-añade al implementar cada nivel.
+Estado F2 (bloque ABI inicial). `Stat` replica el `struct stat` de Linux
+x86_64 (144 bytes), `Termios` el layout de 60 bytes (`c_cc` en el offset 17 y
+las velocidades en 52/56), `WinSize` ocupa 8 bytes y `Statx` ya es el struct
+completo de 256 bytes: `stx_mnt_id` en 0x90 y `__spare[13]` hasta 0x100.
+`StatxMask` define `STATX_BASIC_STATS = 0x7ff`. `LinuxDirent` (18 bytes de
+cabecera, `d_name` desde 18) y `LinuxDirent64` (19 bytes, `d_type` en 18)
+documentan los dos formatos de `getdents`. `syscall::nr` cubre L0-L3; el resto
+se añade al implementar cada nivel. Los `AT_*` de `types` siguen los valores
+Linux (`AT_FDCWD = -100`, `AT_EMPTY_PATH = 0x1000`). La suite de host suma
+22 tests.
 
 ## Build
 
 ```bash
-cargo test -p kernel-abi
+cargo test -p kernel-abi --offline
 ```
+
+## Documentación
+
+- `docs/README.md`: índice, propósito, estado y por dónde empezar.
+- `docs/tecnica.md`: decisiones de diseño, layouts y niveles cubiertos.
+- `docs/estructura.md`: árbol de `src/`, dónde añadir código y límites.
 
 ## License
 
@@ -40,5 +53,6 @@ GPL-3.0-or-later. Copyright (C) 2026 xscriptor <x@xscriptor.com>. See `LICENSE`.
 
 ## Workspace
 
-This repository is part of the Kavrion kernel workspace. Cross-repo crates use
-sibling path dependencies (`../kernel-*`); check out the full workspace to build.
+Este repositorio forma parte del workspace del kernel Kavrion. Los crates entre
+repos usan dependencias de path hermanas (`../kernel-*`); clona el workspace
+completo para compilar.

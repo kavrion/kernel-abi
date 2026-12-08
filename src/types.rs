@@ -43,10 +43,10 @@ pub const STDERR_FILENO: i32 = 2;
 /// `AT_*` constants used by *at syscalls.
 pub mod at {
     pub const FDCWD: i32 = -100;
-    pub const EMPTY_PATH: i32 = -1000;
     pub const SYMLINK_NOFOLLOW: i32 = 0x100;
     pub const REMOVEDIR: i32 = 0x200;
     pub const SYMLINK_FOLLOW: i32 = 0x400;
+    pub const EMPTY_PATH: i32 = 0x1000;
 }
 
 /// `SEEK_*` constants.
@@ -81,5 +81,12 @@ mod tests {
         assert_eq!(core::mem::size_of::<Pid>(), core::mem::size_of::<i32>());
         assert_eq!(Pid::new(7).get(), 7);
         assert_eq!(Uid::new(1000).get(), 1000);
+    }
+
+    #[test]
+    fn at_constants_match_linux() {
+        assert_eq!(at::FDCWD, -100);
+        assert_eq!(at::EMPTY_PATH, 0x1000);
+        assert_eq!(at::SYMLINK_NOFOLLOW, 0x100);
     }
 }

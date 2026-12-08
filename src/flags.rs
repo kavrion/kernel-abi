@@ -141,6 +141,29 @@ flags!(
 );
 
 flags!(
+    StatxMask,
+    u32,
+    [
+        TYPE = 0x001,
+        MODE = 0x002,
+        NLINK = 0x004,
+        UID = 0x008,
+        GID = 0x010,
+        ATIME = 0x020,
+        MTIME = 0x040,
+        CTIME = 0x080,
+        INO = 0x100,
+        SIZE = 0x200,
+        BLOCKS = 0x400,
+        BASIC_STATS = 0x7ff,
+        BTIME = 0x800,
+        MNT_ID = 0x1000,
+        DIOALIGN = 0x2000,
+        MNT_ID_UNIQUE = 0x4000,
+    ]
+);
+
+flags!(
     EpollFlags,
     u32,
     [
@@ -202,5 +225,13 @@ mod tests {
     fn clone_constants() {
         assert_eq!(CloneFlags::VM.bits(), 0x100);
         assert_eq!(CloneFlags::NEWPID.bits(), 0x20000000);
+    }
+
+    #[test]
+    fn statx_mask_covers_the_linux_basic_stats() {
+        assert_eq!(StatxMask::BASIC_STATS.bits(), 0x7ff);
+        assert!(StatxMask::BASIC_STATS.contains(StatxMask::TYPE));
+        assert!(StatxMask::BASIC_STATS.contains(StatxMask::SIZE));
+        assert!(!StatxMask::BASIC_STATS.contains(StatxMask::BTIME));
     }
 }
