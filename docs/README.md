@@ -1,61 +1,195 @@
 # kernel-abi — documentación
 
-Índice de la documentación de `kernel-abi`, el contrato binario entre el
-kernel y el userland Linux x86_64.
+`docs/` es el portal de navegación de `kernel-abi`, el contrato binario entre el
+kernel y el userland Linux x86_64. Un cambio incompatible aquí rompe los
+binarios Arch compilados contra Linux. Esta carpeta no sustituye al código ni a
+los tests: sirve para localizar rápido qué documento explica cada decisión, qué
+archivo implementa cada pieza y qué test fija el comportamiento.
 
-## Propósito
+El crate es deliberadamente pequeño: tipos, constantes, flags, números de
+syscall, señales y estructuras `repr(C)`. Si una duda es de diseño o de layout,
+la respuesta está en `tecnica.md`; si es de organización o de dónde añadir
+código, en `estructura.md`; si es de comportamiento verificable, en los tests
+dentro de `src/`.
 
-`kernel-abi` define los tipos, constantes y números que ambos lados de la
-frontera de syscall comparten: `errno`, flags, estructuras `repr(C)`, números
-de syscall, señales y tipos escalares. No contiene lógica de kernel ni de
-userland y no tiene dependencias. Es la frontera pública: un cambio
-incompatible aquí rompe los binarios Arch.
+## Cómo usar esta carpeta
 
-Reglas del contrato:
+| Necesitas | Empieza por | Después |
+|---|---|---|
+| Entender el contrato y sus reglas | `../README.md` | `tecnica.md` §1-§3 |
+| Ver un layout, un offset o un número | `tecnica.md` §3-§5 | `../src/structs.rs`, `../src/syscall.rs` |
+| Añadir un tipo, flag, errno o syscall | `estructura.md` §4 | Tests del módulo afectado |
+| Revisar compatibilidad con Linux | `tecnica.md` §3-§6 | `../src/*.rs` y la suite de host |
+| Saber qué falta o qué es deuda | `tecnica.md` §7 | Este documento, sección de límites |
 
-- `no_std` y `#![forbid(unsafe_code)]`.
-- `#[repr(C)]` en todo lo que cruza la syscall.
-- Solo se añade; no se renumeran syscalls ni se cambia el layout de un struct
-  existente.
-- Los tests de host verifican tamaños, alineaciones y offsets contra Linux
-  x86_64.
+Regla de lectura: `docs/README.md` (este archivo) orienta; `tecnica.md` define
+el contrato; `estructura.md` explica el mapa físico. No dupliques aquí layouts
+completos ni el árbol de archivos.
 
-## Estado actual
+## Inventario de documentos
 
-- `errno`, `types`, `flags`, `signal`, `structs`, `syscall` y `time`
-  implementados.
-- `Stat` replica el layout Linux x86_64 de 144 bytes; `Termios` el de 60,
-  `WinSize` el de 8 y `Statx` el de 256 bytes.
-- `LinuxDirent` y `LinuxDirent64` documentan las cabeceras de `getdents` y
-  `getdents64`.
-- `syscall::nr` cubre los números usados por los niveles L0-L3; el resto se
-  añade al implementar cada nivel.
-- 22 tests de host en los módulos de `src/`.
+| Documento | Qué contiene | Cuándo usarlo | A quién sirve | Secciones clave |
+|---|---|---|---|---|
+| [`../README.md`](../README.md) | Resumen del crate, tabla de módulos, reglas y comandos de build. | Primera lectura o para recordar la frontera pública. | Implementador, reviewer, integrador. | Contenido, Reglas, Estado, Build |
+| [`tecnica.md`](tecnica.md) | Decisiones de diseño, layouts canónicos, niveles L0-L4, reparto de tests y próximos pasos. | Para entender por qué un tipo es así o qué garantiza un layout. | Implementador y reviewer. | §3 Decisiones, §4 Interfaz, §5 Niveles, §6 Testing |
+| [`estructura.md`](estructura.md) | Árbol de `src/`, responsabilidad por archivo, mapa de módulos, dónde añadir código y qué no debe entrar. | Antes de crear un tipo, mover un módulo o revisar límites de dependencia. | Implementador e integrador. | §2 Responsabilidad, §4 Dónde añadir, §6 Qué no entra, §7 Límites |
 
-## Por dónde empezar
+No hay carpeta `tests/`, `benches/` ni `examples/` en este repo. Los 22 tests
+de host viven en `#[cfg(test)] mod tests` dentro de cada módulo de `src/`.
 
-1. `../README.md`: tabla de módulos, reglas y comando de test.
-2. `tecnica.md`: decisiones de diseño, layouts y estado por nivel.
-3. `estructura.md`: árbol de `src/`, dónde añadir cada tipo y qué no debe
-   entrar.
+## Mapa orientado a tareas
 
-Si vas a **consumir** el contrato, empieza por `tecnica.md`. Si vas a **añadir**
-un syscall, un struct o un flag, empieza por `estructura.md`.
+| Pregunta real | Documento y sección | Código | Test |
+|---|---|---|---|
+| ¿Qué tamaño y offsets tiene `struct stat`? | `tecnica.md` §3 y §4 | [`../src/structs.rs`](../src/structs.rs) (`Stat`) | `stat_layout` |
+| ¿Cómo represento flags de `open` sin mezclar dominios? | `tecnica.md` §3 | [`../src/flags.rs`](../src/flags.rs) (`OpenFlags`) | `flags_union_and_contains` |
+| ¿Qué valor de `errno` devuelvo y cómo lo convierto? | `tecnica.md` §3 | [`../src/errno.rs`](../src/errno.rs) (`Errno`) | `errno_values_match_linux`, `errno_roundtrip` |
+| ¿Dónde añado una syscall nueva y actualizo `MAX_NR`? | `estructura.md` §4 "Nueva syscall" | [`../src/syscall.rs`](../src/syscall.rs) | `common_syscall_numbers` |
+| ¿Qué números cubren L0-L3 y qué pasa con el resto? | `tecnica.md` §5 | [`../src/syscall.rs`](../src/syscall.rs) | `common_syscall_numbers` |
+| ¿Qué formato tienen `getdents` y `getdents64`? | `tecnica.md` §3 | [`../src/structs.rs`](../src/structs.rs) (`LinuxDirent`, `LinuxDirent64`) | `dirent_layouts_use_the_linux_header_sizes` |
+| ¿Cómo se modelan `termios` y `winsize` para la consola? | `tecnica.md` §3 | [`../src/structs.rs`](../src/structs.rs) (`Termios`, `WinSize`) | `termios_layout`, `winsize_layout` |
+| ¿`Statx` está completo y qué bits lleva `stx_mask`? | `tecnica.md` §3-§4 | [`../src/structs.rs`](../src/structs.rs), [`../src/flags.rs`](../src/flags.rs) (`StatxMask`) | `statx_layout_is_256_bytes`, `statx_mask_covers_the_linux_basic_stats` |
+| ¿Qué señales y flags de `sigaction` existen? | `tecnica.md` §4 | [`../src/signal.rs`](../src/signal.rs) | `common_signals` |
+| ¿Cómo se evita mezclar `Pid`, `Uid` y `Off`? | `tecnica.md` §3 | [`../src/types.rs`](../src/types.rs) | `newtypes_are_transparent` |
+| ¿Dónde están las constantes `AT_*` y `SEEK_*`? | `tecnica.md` §4 | [`../src/types.rs`](../src/types.rs) | `at_constants_match_linux` |
+| ¿Qué hago si cambio un struct existente? | `estructura.md` §6 y §7 | `../src/structs.rs` | Tests de `size_of`/`offset_of` del módulo |
+| ¿Por qué el crate no puede tener dependencias? | `estructura.md` §7 | [`../Cargo.toml`](../Cargo.toml) | `cargo check` del crate |
 
-## Documentos
+## Mapa de módulos y entry points
 
-| Documento | Contenido |
-|---|---|
-| `../README.md` | Resumen del crate, tabla de módulos, reglas y build/test. |
-| `tecnica.md` | Decisiones de diseño, interfaz pública, niveles y tests. |
-| `estructura.md` | Árbol de `src/`, mapa de módulos, dónde añadir código y límites. |
+| Módulo | Archivo(s) | Responsabilidad | API pública | Tests |
+|---|---|---|---|---|
+| Raíz | [`../src/lib.rs`](../src/lib.rs) | Declara módulos y reexporta los tipos base. | `Errno`, `Result`, `Pid`, `Uid`, `Gid`, `Mode`, `Off`, `Ino`, `Size`, `SyscallResult` | 0 |
+| `errno` | [`../src/errno.rs`](../src/errno.rs) | Números de error Linux x86_64 y conversión. | `Errno` (`repr(i32)`), `Result<T>`, `as_i32`, `as_i64`, `from_i32` | 2 |
+| `types` | [`../src/types.rs`](../src/types.rs) | Newtypes escalares y constantes de argumentos. | `Pid`, `Uid`, `Gid`, `Mode`, `Dev`, `Ino`, `Off`, `Size`, `ClockId`; módulos `at`, `seek`, `wait`, `rename`; `STD*_FILENO` | 2 |
+| `flags` | [`../src/flags.rs`](../src/flags.rs) | Flags como newtypes `repr(transparent)`. | `OpenFlags`, `AccessMode`, `MapFlags`, `ProtFlags`, `CloneFlags`, `StatxMask`, `EpollFlags`, `FutexFlags` | 3 |
+| `signal` | [`../src/signal.rs`](../src/signal.rs) | Números de señal y flags de `sigaction`/`sigprocmask`. | `Signal`, constantes `SIG*`, módulos `action` y `sig` | 1 |
+| `structs` | [`../src/structs.rs`](../src/structs.rs) | Estructuras `repr(C)` que cruzan la syscall. | `Timespec`, `Timeval`, `Stat`, `UtsName`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrUn`, `Rlimit`, `Statx`, `LinuxDirent`, `LinuxDirent64`, `EpollEvent` | 12 |
+| `syscall` | [`../src/syscall.rs`](../src/syscall.rs) | Números de syscall x86_64. | `MAX_NR`, módulo `nr` | 1 |
+| `time` | [`../src/time.rs`](../src/time.rs) | Relojes y helpers de tiempo. | `CLOCK_*`, `NSEC_PER_SEC`, `USEC_PER_SEC`, `Timespec::{new, from_nanos, as_nanos}`, `Timeval::from_micros` | 1 |
 
-## Verificación
+Total: 22 tests de host. La tabla no repite el detalle de cada campo; para eso
+está `tecnica.md` §3-§5 y el propio código.
 
-```bash
-cargo test -p kernel-abi --offline
-cargo check -p kernel-abi --target x86_64-unknown-none --offline
+## Superficie pública y contratos estables
+
+- `Errno` es `repr(i32)` y sus valores deben coincidir con Linux x86_64. Los
+  números existentes no se renumeran. `as_i64()` devuelve el valor negativo que
+  viaja en `rax`; `from_i32()` solo reconoce el subconjunto usado hoy y devuelve
+  `None` para el resto.
+- Los newtypes de [`types.rs`](../src/types.rs) son `repr(transparent)` y
+  existen para que el compilador impida mezclar identificadores, tamaños y
+  offsets.
+- Los flags de [`flags.rs`](../src/flags.rs) son newtypes con `bits`,
+  `contains`, `union`, `intersection`, `BitOr` y `BitAnd`. Cada dominio tiene su
+  tipo: no se debe pasar `ProtFlags` donde se espera `MapFlags`.
+- Las estructuras de [`structs.rs`](../src/structs.rs) son `repr(C)` y sus
+  tamaños/offsets están fijados por tests. `EpollEvent` es `repr(C, packed)`.
+  Los arrays flexibles (`LinuxDirent`, `LinuxDirent64`) solo cubren la cabecera;
+  el nombre queda fuera del `size_of`.
+- `syscall::nr` solo contiene los números necesarios para los niveles de
+  compatibilidad actuales. `MAX_NR` es el límite declarado y el kernel devuelve
+  `-ENOSYS` para lo no listado.
+- El crate es `no_std` fuera de tests, `#![forbid(unsafe_code)]` y no tiene
+  dependencias. Un cambio incompatible se hace con un tipo o número nuevo, no
+  reutilizando uno existente.
+
+Ejemplo de uso del contrato desde un consumidor:
+
+```rust
+use kernel_abi::Errno;
+use kernel_abi::flags::{MapFlags, OpenFlags};
+use kernel_abi::structs::Stat;
+
+let flags = OpenFlags::CREAT | OpenFlags::WRONLY;
+assert!(flags.contains(OpenFlags::CREAT));
+assert_eq!(flags.bits(), 0o1 | 0o100);
+
+assert_eq!(Errno::ENOENT.as_i64(), -2);
+assert_eq!(core::mem::size_of::<Stat>(), 144);
+assert_eq!(MapFlags::PRIVATE.bits(), 0x02);
 ```
 
-Los tests son de host. La comparación automática contra headers de Linux queda
-como trabajo futuro; hoy se usan valores y offsets canónicos en los tests.
+El ejemplo verifica el estilo esperado: flags componibles, errores explícitos y
+layouts comprobables sin `unsafe`.
+
+## Tests y verificación
+
+| Tipo | Qué cubre | Comando |
+|---|---|---|
+| Host (22) | Valores de `errno`, transparencia de newtypes, unión de flags, señales, tamaños/alineaciones/offsets, números de syscall y helpers de tiempo. | `cargo test -p kernel-abi --offline` |
+| Compilación bare-metal | Que el crate compila para el target del kernel sin `std`. | `cargo check -p kernel-abi --target x86_64-unknown-none --offline` |
+| Lint | Ausencia de avisos en el crate y sus tests. | `cargo clippy -p kernel-abi --all-targets --offline -- -D warnings` |
+| Integración externa | Comportamiento observable de syscalls y layouts a través del kernel y userland. | Smokes de `kernel-tests` |
+
+Comandos de integración, desde la raíz del workspace y con la imagen generada
+antes con `cargo xtask image`:
+
+```bash
+./repos/kernel-tests/qemu/boot-smoke.sh esp
+TIMEOUT=90 ./repos/kernel-tests/qemu/matrix-smoke.sh
+python3 repos/kernel-tests/qemu/interactive-smoke.py esp
+python3 repos/kernel-tests/qemu/ash-smoke.py esp
+python3 repos/kernel-tests/qemu/bash-smoke.py esp
+```
+
+No hay un binario bare-metal propio en este crate: los smokes ejercitan la ABI
+a través de `kernel-core` y `kernel`. Si un cambio de layout rompe el userland,
+el síntoma aparece primero en esos smokes, no en los tests de host.
+
+## Límites, deuda y próximos pasos
+
+- El contrato es inicial y cubre lo que usan L0-L3. Faltan `Rusage`, `SigAction`,
+  `SigSet`, `Itimerval`, flags de `openat2`/`mount`/`seccomp`/`inotify` y la
+  revisión de `EpollFlags`/`FutexFlags` al implementar cada syscall.
+- `from_i32()` no es exhaustivo: si se añade un `Errno` que deba reconstruirse
+  desde un entero, hay que ampliar la conversión y su test.
+- La conformidad automática contra headers de Linux sigue pendiente; hoy se usan
+  valores y offsets canónicos en los tests de host.
+- No se versiona el crate ni se expone `kernel_abi_version` en `/proc/version`.
+- El estado del workspace es F0 completo, F1 cerrado, F2 en curso (mmap
+  file-backed, PTY e hilos ya operativos, con piezas de compartición y job
+  control pendientes) y F3 con ext4 read-only, overlay y particiones. La ABI
+  debe acompañar los syscalls nuevos sin cambiar layouts existentes.
+- Cualquier struct nuevo que cruce la syscall necesita test de tamaño, alineación
+  y offsets; no se acepta un layout “razonable” sin comprobación.
+
+## Documentos relacionados y reglas de dependencia
+
+Dentro del workspace, por nombre:
+
+- `kernel-core/docs/README.md`: consumidor principal de `Errno`, flags y
+  estructuras.
+- `kernel-fs/docs/README.md`, `kernel-net/docs/README.md` y
+  `kernel-drivers/docs/README.md`: consumidores de tipos ABI en sus capas.
+- `kernel-tests/qemu/README.md`: smokes que validan el contrato desde el
+  userland.
+- `kernel-meta/docs/16-roadmap-y-hitos.md`, `17-adrs.md` y
+  `19-estandares-desarrollo.md`: fases, decisiones y checklist normativo.
+- `kernel-meta/docs/22-f2-dinamico-mmap-ldso.md`: contexto de la fase que más
+  presión pone hoy sobre `mmap`, `statx`, `termios` y `futex`.
+
+Reglas de dependencia:
+
+```text
+kernel-abi -> (nada)
+kernel-core, kernel, kernel-fs, kernel-net, kernel-drivers, kernel-user
+    -> kernel-abi
+```
+
+`kernel-gfx` todavía no declara `kernel-abi` en su `Cargo.toml`. No debe haber
+dependencias circulares ni crates externos dentro de `kernel-abi`.
+
+## Cómo mantener este índice
+
+1. Si añades, renombras o eliminas un documento en `docs/`, actualiza el
+   inventario y el mapa de tareas en el mismo cambio.
+2. Si añades un módulo, un tipo público o un test relevante, actualiza la tabla
+   de módulos y el total de tests.
+3. Si cambias un contrato estable, actualiza `tecnica.md` §3-§5, el test de
+   layout y la sección de límites.
+4. Si cambia el estado de fases, actualiza “Límites, deuda y próximos pasos” sin
+   prometer funcionalidad que el código no tenga.
+5. Verifica que todos los enlaces relativos (`../src/...`, `../README.md`,
+   `tecnica.md`, `estructura.md`) resuelven. No uses rutas absolutas locales ni
+   enlaces a documentos internos que no estén publicados en el repo.

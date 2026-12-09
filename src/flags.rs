@@ -208,6 +208,33 @@ flags!(
     ]
 );
 
+/// Extended-attribute (`xattr`) flag bits and size limits.
+///
+/// The values match the Linux x86_64 ABI used by the `*xattr` syscalls.
+pub mod xattr {
+    /// Fail with `EEXIST` when the attribute already exists.
+    pub const CREATE: u32 = 1;
+    /// Fail with `ENODATA` when the attribute does not exist.
+    pub const REPLACE: u32 = 2;
+    /// Maximum accepted attribute name length (`XATTR_NAME_MAX`).
+    pub const NAME_MAX: usize = 255;
+    /// Maximum accepted attribute value size (`XATTR_SIZE_MAX`, 64 KiB).
+    pub const SIZE_MAX: usize = 64 * 1024;
+    /// Maximum accepted attribute listing size (`XATTR_LIST_MAX`, 64 KiB).
+    pub const LIST_MAX: usize = 64 * 1024;
+}
+
+/// `setxattr` flag: fail with `EEXIST` when the attribute already exists.
+pub const XATTR_CREATE: u32 = xattr::CREATE;
+/// `setxattr` flag: fail with `ENODATA` when the attribute does not exist.
+pub const XATTR_REPLACE: u32 = xattr::REPLACE;
+/// Maximum accepted attribute name length (`XATTR_NAME_MAX`).
+pub const XATTR_NAME_MAX: usize = xattr::NAME_MAX;
+/// Maximum accepted attribute value size (`XATTR_SIZE_MAX`, 64 KiB).
+pub const XATTR_SIZE_MAX: usize = xattr::SIZE_MAX;
+/// Maximum accepted attribute listing size (`XATTR_LIST_MAX`, 64 KiB).
+pub const XATTR_LIST_MAX: usize = xattr::LIST_MAX;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -233,5 +260,16 @@ mod tests {
         assert!(StatxMask::BASIC_STATS.contains(StatxMask::TYPE));
         assert!(StatxMask::BASIC_STATS.contains(StatxMask::SIZE));
         assert!(!StatxMask::BASIC_STATS.contains(StatxMask::BTIME));
+    }
+
+    #[test]
+    fn xattr_constants_match_linux() {
+        assert_eq!(XATTR_CREATE, 1);
+        assert_eq!(XATTR_REPLACE, 2);
+        assert_eq!(XATTR_NAME_MAX, 255);
+        assert_eq!(XATTR_SIZE_MAX, 64 * 1024);
+        assert_eq!(XATTR_LIST_MAX, 64 * 1024);
+        assert_eq!(xattr::CREATE, XATTR_CREATE);
+        assert_eq!(xattr::REPLACE, XATTR_REPLACE);
     }
 }
