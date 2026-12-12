@@ -7,30 +7,37 @@ los tests: sirve para localizar rápido qué documento explica cada decisión, q
 archivo implementa cada pieza y qué test fija el comportamiento.
 
 El crate es deliberadamente pequeño: tipos, constantes, flags, números de
-syscall, señales y estructuras `repr(C)`. Si una duda es de diseño o de layout,
-la respuesta está en `tecnica.md`; si es de organización o de dónde añadir
-código, en `estructura.md`; si es de comportamiento verificable, en los tests
-dentro de `src/`.
+syscall, señales y estructuras `repr(C)`. Si una duda es de propósito o de
+reglas, la respuesta está en `contrato.md`; si es de diseño o de layout, en
+`tecnica.md`; si es de organización o de dónde añadir código, en
+`estructura.md`; si es de estado o de deuda, en `estado.md`; si es de
+comportamiento verificable, en los tests dentro de `src/`.
 
 ## Cómo usar esta carpeta
 
 | Necesitas | Empieza por | Después |
 |---|---|---|
-| Entender el contrato y sus reglas | `../README.md` | `tecnica.md` §1-§3 |
+| Entender el contrato y sus reglas | `contrato.md` | `tecnica.md` §1-§3 |
+| Saber qué está implementado y qué falta | `estado.md` | `tecnica.md` §7, `README.md` § Límites |
 | Ver un layout, un offset o un número | `tecnica.md` §3-§5 | `../src/structs.rs`, `../src/syscall.rs` |
 | Añadir un tipo, flag, errno o syscall | `estructura.md` §4 | Tests del módulo afectado |
 | Revisar compatibilidad con Linux | `tecnica.md` §3-§6 | `../src/*.rs` y la suite de host |
-| Saber qué falta o qué es deuda | `tecnica.md` §7 | Este documento, sección de límites |
+| Saber qué falta o qué es deuda | `tecnica.md` §7 | `estado.md` |
 
-Regla de lectura: `docs/README.md` (este archivo) orienta; `tecnica.md` define
-el contrato; `estructura.md` explica el mapa físico. No dupliques aquí layouts
-completos ni el árbol de archivos.
+Regla de lectura: `docs/README.md` (este archivo) orienta; `contrato.md` resume
+la frontera pública y sus reglas; `tecnica.md` define el contrato en detalle;
+`estructura.md` explica el mapa físico. No dupliques aquí layouts completos ni el
+árbol de archivos.
 
 ## Inventario de documentos
 
 | Documento | Qué contiene | Cuándo usarlo | A quién sirve | Secciones clave |
 |---|---|---|---|---|
-| [`../README.md`](../README.md) | Resumen del crate, tabla de módulos, reglas y comandos de build. | Primera lectura o para recordar la frontera pública. | Implementador, reviewer, integrador. | Contenido, Reglas, Estado, Build |
+| [`../README.md`](../README.md) | Índice del repositorio | Enlaces a las páginas de `docs/` | Primera lectura | Enlaces |
+| [`contrato.md`](contrato.md) | Propósito, tabla de módulos, reglas y enlaces a los documentos canónicos. | Para entender qué cubre el contrato y qué no se puede cambiar. | Implementador, reviewer, integrador. | Propósito, Contenido, Reglas |
+| [`estado.md`](estado.md) | Estado F2, layouts implementados y enlaces a roadmap y deuda. | Para saber qué está hecho y dónde están los pendientes. | Implementador y reviewer. | Estado, Roadmap y pendientes |
+| [`uso.md`](uso.md) | Comando de build, verificación y dependencia del workspace. | Para compilar y ejecutar la suite de host. | Implementador e integrador. | Build, Verificación, Workspace |
+| [`licencia.md`](licencia.md) | Licencia doble y referencias del repo. | Antes de redistribuir o citar el crate. | Integrador y release. | Licencia, Referencias |
 | [`tecnica.md`](tecnica.md) | Decisiones de diseño, layouts canónicos, niveles L0-L4, reparto de tests y próximos pasos. | Para entender por qué un tipo es así o qué garantiza un layout. | Implementador y reviewer. | §3 Decisiones, §4 Interfaz, §5 Niveles, §6 Testing |
 | [`estructura.md`](estructura.md) | Árbol de `src/`, responsabilidad por archivo, mapa de módulos, dónde añadir código y qué no debe entrar. | Antes de crear un tipo, mover un módulo o revisar límites de dependencia. | Implementador e integrador. | §2 Responsabilidad, §4 Dónde añadir, §6 Qué no entra, §7 Límites |
 
@@ -183,13 +190,15 @@ dependencias circulares ni crates externos dentro de `kernel-abi`.
 ## Cómo mantener este índice
 
 1. Si añades, renombras o eliminas un documento en `docs/`, actualiza el
-   inventario y el mapa de tareas en el mismo cambio.
+   inventario y el mapa de tareas en el mismo cambio. El README del repo es el
+   índice y debe enlazar la página nueva.
 2. Si añades un módulo, un tipo público o un test relevante, actualiza la tabla
-   de módulos y el total de tests.
+   de módulos (`contrato.md` y este documento) y el total de tests (`estado.md`).
 3. Si cambias un contrato estable, actualiza `tecnica.md` §3-§5, el test de
    layout y la sección de límites.
-4. Si cambia el estado de fases, actualiza “Límites, deuda y próximos pasos” sin
-   prometer funcionalidad que el código no tenga.
+4. Si cambia el estado de fases, actualiza `estado.md` y “Límites, deuda y
+   próximos pasos” sin prometer funcionalidad que el código no tenga.
 5. Verifica que todos los enlaces relativos (`../src/...`, `../README.md`,
-   `tecnica.md`, `estructura.md`) resuelven. No uses rutas absolutas locales ni
-   enlaces a documentos internos que no estén publicados en el repo.
+   `contrato.md`, `estado.md`, `uso.md`, `licencia.md`, `tecnica.md`,
+   `estructura.md`) resuelven. No uses rutas absolutas locales ni enlaces a
+   documentos internos que no estén publicados en el repo.
