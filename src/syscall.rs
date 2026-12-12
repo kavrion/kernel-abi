@@ -140,6 +140,8 @@ pub mod nr {
     pub const SIGALTSTACK: u64 = 131;
     pub const UTIME: u64 = 132;
     pub const MKNOD: u64 = 133;
+    pub const STATFS: u64 = 137;
+    pub const FSTATFS: u64 = 138;
     pub const PIVOT_ROOT: u64 = 155;
     pub const PRCTL: u64 = 157;
     pub const ARCH_PRCTL: u64 = 158;
@@ -292,6 +294,12 @@ mod tests {
         assert_eq!(nr::EXECVE, 59);
         assert_eq!(nr::GETDENTS64, 217);
         assert_eq!(nr::CLOCK_GETTIME, 228);
+        assert_eq!(nr::STATFS, 137);
+        assert_eq!(nr::FSTATFS, 138);
+        assert_eq!(nr::SIGNALFD4, 289);
+        assert_eq!(nr::TIMERFD_CREATE, 283);
+        assert_eq!(nr::TIMERFD_SETTIME, 286);
+        assert_eq!(nr::TIMERFD_GETTIME, 287);
         assert_eq!(nr::STATX, 332);
         assert_eq!(nr::CLONE3, 435);
     }
