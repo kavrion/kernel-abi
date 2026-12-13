@@ -191,6 +191,16 @@ pub struct SockaddrIn {
     pub sin_zero: [u8; 8],
 }
 
+/// `struct sockaddr_nl`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SockaddrNl {
+    pub nl_family: u16,
+    pub nl_pad: u16,
+    pub nl_pid: u32,
+    pub nl_groups: u32,
+}
+
 /// `struct sockaddr_un`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -433,8 +443,15 @@ mod tests {
 
     #[test]
     fn sockaddr_layouts() {
-        assert_eq!(core::mem::size_of::<SockaddrIn>(), 16);
-        assert_eq!(core::mem::size_of::<SockaddrUn>(), 110);
+        use core::mem::{offset_of, size_of};
+
+        assert_eq!(size_of::<SockaddrIn>(), 16);
+        assert_eq!(size_of::<SockaddrUn>(), 110);
+        assert_eq!(size_of::<SockaddrNl>(), 12);
+        assert_eq!(offset_of!(SockaddrNl, nl_family), 0);
+        assert_eq!(offset_of!(SockaddrNl, nl_pad), 2);
+        assert_eq!(offset_of!(SockaddrNl, nl_pid), 4);
+        assert_eq!(offset_of!(SockaddrNl, nl_groups), 8);
     }
 
     #[test]
