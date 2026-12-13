@@ -55,6 +55,17 @@ pub mod sig {
     pub const SETMASK: i32 = 2;
 }
 
+/// `signalfd4` creation flags (they share the `open(2)` numeric values).
+pub mod sfd {
+    /// Install the descriptor close-on-exec.
+    pub const CLOEXEC: u32 = 0o2000000;
+    /// Return `EAGAIN` instead of blocking on an empty queue.
+    pub const NONBLOCK: u32 = 0o4000;
+}
+
+/// `ssi_code` value of a userspace-generated signal.
+pub const SI_USER: i32 = 0;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -65,5 +76,12 @@ mod tests {
         assert_eq!(SIGSEGV, 11);
         assert_eq!(SIGCHLD, 17);
         assert_eq!(SIGSTOP, 19);
+    }
+
+    #[test]
+    fn signalfd_flags_match_open_flags() {
+        assert_eq!(sfd::CLOEXEC, 0o2000000);
+        assert_eq!(sfd::NONBLOCK, 0o4000);
+        assert_eq!(SI_USER, 0);
     }
 }

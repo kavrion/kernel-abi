@@ -14,6 +14,18 @@ pub const CLOCK_BOOTTIME: i32 = 7;
 pub const NSEC_PER_SEC: i64 = 1_000_000_000;
 pub const USEC_PER_SEC: i64 = 1_000_000;
 
+/// `timerfd_create`/`timerfd_settime` flags.
+pub mod tfd {
+    /// Install the descriptor close-on-exec.
+    pub const CLOEXEC: u32 = 0o2000000;
+    /// Return `EAGAIN` instead of blocking before the next expiration.
+    pub const NONBLOCK: u32 = 0o4000;
+    /// `timerfd_settime`: `it_value` is an absolute clock value.
+    pub const TIMER_ABSTIME: u32 = 1;
+    /// `timerfd_settime`: cancel the timer when the realtime clock is set.
+    pub const TIMER_CANCEL_ON_SET: u32 = 2;
+}
+
 impl Timespec {
     pub const ZERO: Self = Self {
         tv_sec: 0,

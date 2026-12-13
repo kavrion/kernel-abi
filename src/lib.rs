@@ -14,6 +14,7 @@
 pub mod errno;
 pub mod flags;
 pub mod signal;
+pub mod statfs;
 pub mod structs;
 pub mod syscall;
 pub mod time;

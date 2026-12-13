@@ -114,6 +114,73 @@ pub struct PollFd {
     pub revents: i16,
 }
 
+/// `struct itimerspec` (32 bytes on x86_64).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Itimerspec {
+    pub it_interval: Timespec,
+    pub it_value: Timespec,
+}
+
+/// `struct signalfd_siginfo` (128 bytes on x86_64).
+///
+/// Only the fields needed to report a queued signal are filled; the rest stay
+/// zero, matching the `SI_USER` subset this kernel models.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SignalfdSiginfo {
+    pub ssi_signo: u32,
+    pub ssi_errno: i32,
+    pub ssi_code: i32,
+    pub ssi_pid: u32,
+    pub ssi_uid: u32,
+    pub ssi_fd: i32,
+    pub ssi_tid: u32,
+    pub ssi_band: u32,
+    pub ssi_overrun: u32,
+    pub ssi_trapno: u32,
+    pub ssi_status: i32,
+    pub ssi_int: i32,
+    pub ssi_ptr: u64,
+    pub ssi_utime: u64,
+    pub ssi_stime: u64,
+    pub ssi_addr: u64,
+    pub ssi_addr_lsb: u16,
+    pub __pad2: u16,
+    pub ssi_syscall: i32,
+    pub ssi_call_addr: u64,
+    pub ssi_arch: u32,
+    pub __pad: [u8; 28],
+}
+
+/// `fsid_t`: two 32-bit filesystem identifiers.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Fsid {
+    pub __val: [i32; 2],
+}
+
+/// `struct statfs` (x86_64 Linux layout, 120 bytes).
+///
+/// `f_type` carries the filesystem magic and the remaining fields report the
+/// portable capacity subset this kernel can answer coherently.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Statfs {
+    pub f_type: i64,
+    pub f_bsize: i64,
+    pub f_blocks: u64,
+    pub f_bfree: u64,
+    pub f_bavail: u64,
+    pub f_files: u64,
+    pub f_ffree: u64,
+    pub f_fsid: Fsid,
+    pub f_namelen: i64,
+    pub f_frsize: i64,
+    pub f_flags: i64,
+    pub f_spare: [i64; 4],
+}
+
 /// `struct sockaddr_in`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -122,6 +189,16 @@ pub struct SockaddrIn {
     pub sin_port: u16,
     pub sin_addr: u32,
     pub sin_zero: [u8; 8],
+}
+
+/// `struct sockaddr_nl`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SockaddrNl {
+    pub nl_family: u16,
+    pub nl_pad: u16,
+    pub nl_pid: u32,
+    pub nl_groups: u32,
 }
 
 /// `struct sockaddr_un`.
@@ -312,9 +389,69 @@ mod tests {
     }
 
     #[test]
+    fn itimerspec_layout() {
+        use core::mem::{align_of, offset_of, size_of};
+
+        assert_eq!(size_of::<Itimerspec>(), 32);
+        assert_eq!(align_of::<Itimerspec>(), 8);
+        assert_eq!(offset_of!(Itimerspec, it_interval), 0);
+        assert_eq!(offset_of!(Itimerspec, it_value), 16);
+    }
+
+    #[test]
+    fn signalfd_siginfo_layout() {
+        use core::mem::{align_of, offset_of, size_of};
+
+        assert_eq!(size_of::<SignalfdSiginfo>(), 128);
+        assert_eq!(align_of::<SignalfdSiginfo>(), 8);
+        assert_eq!(offset_of!(SignalfdSiginfo, ssi_signo), 0);
+        assert_eq!(offset_of!(SignalfdSiginfo, ssi_errno), 4);
+        assert_eq!(offset_of!(SignalfdSiginfo, ssi_code), 8);
+        assert_eq!(offset_of!(SignalfdSiginfo, ssi_pid), 12);
+        assert_eq!(offset_of!(SignalfdSiginfo, ssi_uid), 16);
+        assert_eq!(offset_of!(SignalfdSiginfo, ssi_fd), 20);
+        assert_eq!(offset_of!(SignalfdSiginfo, ssi_ptr), 48);
+        assert_eq!(offset_of!(SignalfdSiginfo, ssi_utime), 56);
+        assert_eq!(offset_of!(SignalfdSiginfo, ssi_stime), 64);
+        assert_eq!(offset_of!(SignalfdSiginfo, ssi_addr), 72);
+        assert_eq!(offset_of!(SignalfdSiginfo, ssi_addr_lsb), 80);
+        assert_eq!(offset_of!(SignalfdSiginfo, ssi_syscall), 84);
+        assert_eq!(offset_of!(SignalfdSiginfo, ssi_call_addr), 88);
+        assert_eq!(offset_of!(SignalfdSiginfo, ssi_arch), 96);
+        assert_eq!(offset_of!(SignalfdSiginfo, __pad), 100);
+    }
+
+    #[test]
+    fn statfs_layout() {
+        use core::mem::{align_of, offset_of, size_of};
+
+        assert_eq!(size_of::<Statfs>(), 120);
+        assert_eq!(align_of::<Statfs>(), 8);
+        assert_eq!(offset_of!(Statfs, f_type), 0);
+        assert_eq!(offset_of!(Statfs, f_bsize), 8);
+        assert_eq!(offset_of!(Statfs, f_blocks), 16);
+        assert_eq!(offset_of!(Statfs, f_bfree), 24);
+        assert_eq!(offset_of!(Statfs, f_bavail), 32);
+        assert_eq!(offset_of!(Statfs, f_files), 40);
+        assert_eq!(offset_of!(Statfs, f_ffree), 48);
+        assert_eq!(offset_of!(Statfs, f_fsid), 56);
+        assert_eq!(offset_of!(Statfs, f_namelen), 64);
+        assert_eq!(offset_of!(Statfs, f_frsize), 72);
+        assert_eq!(offset_of!(Statfs, f_flags), 80);
+        assert_eq!(offset_of!(Statfs, f_spare), 88);
+    }
+
+    #[test]
     fn sockaddr_layouts() {
-        assert_eq!(core::mem::size_of::<SockaddrIn>(), 16);
-        assert_eq!(core::mem::size_of::<SockaddrUn>(), 110);
+        use core::mem::{offset_of, size_of};
+
+        assert_eq!(size_of::<SockaddrIn>(), 16);
+        assert_eq!(size_of::<SockaddrUn>(), 110);
+        assert_eq!(size_of::<SockaddrNl>(), 12);
+        assert_eq!(offset_of!(SockaddrNl, nl_family), 0);
+        assert_eq!(offset_of!(SockaddrNl, nl_pad), 2);
+        assert_eq!(offset_of!(SockaddrNl, nl_pid), 4);
+        assert_eq!(offset_of!(SockaddrNl, nl_groups), 8);
     }
 
     #[test]
