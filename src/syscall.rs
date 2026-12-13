@@ -281,6 +281,57 @@ pub mod nr {
     pub const MSEAL: u64 = 462;
 }
 
+/// `inotify` event masks and control flags (Linux x86_64).
+///
+/// `IN_NONBLOCK`/`IN_CLOEXEC` reuse the equivalent `O_*` bits from
+/// [`crate::flags::OpenFlags`]; only the event and control values live here.
+pub mod inotify {
+    pub const ACCESS: u32 = 0x0000_0001;
+    pub const MODIFY: u32 = 0x0000_0002;
+    pub const ATTRIB: u32 = 0x0000_0004;
+    pub const CLOSE_WRITE: u32 = 0x0000_0008;
+    pub const CLOSE_NOWRITE: u32 = 0x0000_0010;
+    pub const OPEN: u32 = 0x0000_0020;
+    pub const MOVED_FROM: u32 = 0x0000_0040;
+    pub const MOVED_TO: u32 = 0x0000_0080;
+    pub const CREATE: u32 = 0x0000_0100;
+    pub const DELETE: u32 = 0x0000_0200;
+    pub const DELETE_SELF: u32 = 0x0000_0400;
+    pub const MOVE_SELF: u32 = 0x0000_0800;
+    pub const UNMOUNT: u32 = 0x0000_2000;
+    pub const Q_OVERFLOW: u32 = 0x0000_4000;
+    pub const IGNORED: u32 = 0x0000_8000;
+    pub const ONLYDIR: u32 = 0x0100_0000;
+    pub const DONT_FOLLOW: u32 = 0x0200_0000;
+    pub const EXCL_UNLINK: u32 = 0x0400_0000;
+    pub const MASK_CREATE: u32 = 0x1000_0000;
+    pub const MASK_ADD: u32 = 0x2000_0000;
+    pub const ISDIR: u32 = 0x4000_0000;
+    pub const ONESHOT: u32 = 0x8000_0000;
+    pub const ALL_EVENTS: u32 = 0x0000_0fff;
+}
+
+/// `waitid(2)` selectors, options and `siginfo_t.si_code` values.
+pub mod waitid {
+    pub const P_ALL: i32 = 0;
+    pub const P_PID: i32 = 1;
+    pub const P_PGID: i32 = 2;
+    pub const P_PIDFD: i32 = 3;
+
+    pub const WNOHANG: i32 = 1;
+    pub const WUNTRACED: i32 = 2;
+    pub const WSTOPPED: i32 = 2;
+    pub const WEXITED: i32 = 4;
+    pub const WCONTINUED: i32 = 8;
+    pub const WNOWAIT: i32 = 0x0100_0000;
+
+    pub const CLD_EXITED: i32 = 1;
+    pub const CLD_KILLED: i32 = 2;
+    pub const CLD_DUMPED: i32 = 3;
+    pub const CLD_STOPPED: i32 = 5;
+    pub const CLD_CONTINUED: i32 = 6;
+}
+
 #[cfg(test)]
 mod tests {
     use super::nr;
