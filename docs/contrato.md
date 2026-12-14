@@ -13,7 +13,7 @@ cambia mal, los binarios Arch dejan de funcionar.
 | `types` | `Pid`, `Uid`, `Gid`, `Mode`, `Dev`, `Ino`, `Off`, `Size`, `ClockId`, `SyscallResult`; constantes `AT_*`, `SEEK_*`, `W*`, `RENAME_*`, `STD*_FILENO` |
 | `flags` | `OpenFlags`, `MapFlags`, `ProtFlags`, `CloneFlags`, `EpollFlags`, `FutexFlags`, `StatxMask`, `AccessMode` |
 | `signal` | `Signal`, números de señal, flags de `sigaction` y modos de `sigprocmask` |
-| `structs` | `Timespec`, `Timeval`, `Stat`, `UtsName`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrUn`, `Rlimit`, `StatxTimestamp`, `Statx`, `LinuxDirent`, `LinuxDirent64`, `EpollEvent` |
+| `structs` | `Timespec`, `Timeval`, `Stat`, `UtsName`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrUn`, `Rlimit`, `StatxTimestamp`, `Statx`, `CloneArgs`, `LinuxDirent`, `LinuxDirent64`, `EpollEvent` |
 | `syscall` | números x86_64 (`nr::*`) y `MAX_NR` |
 | `time` | `CLOCK_*`, helpers de `Timespec` y `Timeval` |
 

@@ -33,14 +33,14 @@ No hay carpeta `tests/`: los tests de host viven dentro de cada módulo.
 
 | Archivo | Líneas | Responsabilidad | API principal |
 |---|---:|---|---|
-| `lib.rs` | 23 | Declara módulos y re-exporta los tipos base. | `Errno`, `Result`, `Pid`, `Uid`, `Gid`, `Mode`, `Ino`, `Off`, `Size`, `SyscallResult`. |
+| `lib.rs` | 26 | Declara módulos y re-exporta los tipos base. | `Errno`, `Result`, `CloneArgs`, `Pid`, `Uid`, `Gid`, `Mode`, `Ino`, `Off`, `Size`, `SyscallResult`. |
 | `errno.rs` | 223 | Números de error Linux x86_64 y conversiones. | `Errno` (`repr(i32)`), `Result`, `as_i32`, `as_i64`, `from_i32`. |
 | `types.rs` | 92 | Newtypes escalares y constantes de argumentos. | `Pid`, `Uid`, `Gid`, `Mode`, `Dev`, `Ino`, `Off`, `Size`, `ClockId`, `SyscallResult`; módulos `at`, `seek`, `wait`, `rename`; `STD*_FILENO`. |
-| `flags.rs` | 237 | Flags de syscall como structs `repr(transparent)`. | `OpenFlags`, `AccessMode`, `MapFlags`, `ProtFlags`, `CloneFlags`, `StatxMask`, `EpollFlags`, `FutexFlags`. |
-| `signal.rs` | 69 | Números de señal y flags de `sigaction`/`sigprocmask`. | `Signal`, constantes `SIG*`, módulos `action` y `sig`. |
-| `structs.rs` | 372 | Estructuras `repr(C)` que cruzan la syscall. | `Timespec`, `Timeval`, `Stat`, `UtsName`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrUn`, `Rlimit`, `StatxTimestamp`, `Statx`, `EpollEvent`, `LinuxDirent`, `LinuxDirent64`. |
-| `syscall.rs` | 298 | Números de syscall x86_64. | `MAX_NR`, módulo `nr`. |
-| `time.rs` | 59 | Constantes de reloj y helpers de tiempo. | `CLOCK_*`, `NSEC_PER_SEC`, `USEC_PER_SEC`, `Timespec::{new,from_nanos,as_nanos}`, `Timeval::from_micros`. |
+| `flags.rs` | 275 | Flags de syscall como structs `repr(transparent)`. | `OpenFlags`, `AccessMode`, `MapFlags`, `ProtFlags`, `CloneFlags`, `StatxMask`, `EpollFlags`, `FutexFlags`. |
+| `signal.rs` | 87 | Números de señal y flags de `sigaction`/`sigprocmask`. | `Signal`, constantes `SIG*`, módulos `action` y `sig`. |
+| `structs.rs` | 583 | Estructuras `repr(C)` que cruzan la syscall. | `Timespec`, `Timeval`, `Stat`, `UtsName`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrUn`, `Rlimit`, `StatxTimestamp`, `Statx`, `CloneArgs`, `EpollEvent`, `LinuxDirent`, `LinuxDirent64`. |
+| `syscall.rs` | 357 | Números de syscall x86_64. | `MAX_NR`, módulo `nr`. |
+| `time.rs` | 71 | Constantes de reloj y helpers de tiempo. | `CLOCK_*`, `NSEC_PER_SEC`, `USEC_PER_SEC`, `Timespec::{new,from_nanos,as_nanos}`, `Timeval::from_micros`. |
 
 ## 3. Mapa de módulos
 
@@ -113,14 +113,16 @@ nuevo.
 
 | Módulo | Tests | Cubre |
 |---|---:|---|
+| `caps` | 3 | Layout de `cap_user_header_t`/`cap_user_data_t` y constantes. |
 | `errno` | 2 | Valores Linux y conversión `from_i32`. |
 | `types` | 2 | Transparencia de newtypes y constantes `AT_*`. |
-| `flags` | 3 | Unión/intersección, `CloneFlags` y `StatxMask`. |
-| `signal` | 1 | Señales comunes. |
-| `structs` | 12 | Tamaños, alineaciones y offsets de todos los structs. |
+| `flags` | 4 | Unión/intersección, `CloneFlags`, `StatxMask` y constantes de xattr. |
+| `signal` | 2 | Señales comunes y flags de `signalfd`. |
+| `statfs` | 2 | Magias de filesystem y bits de flags. |
+| `structs` | 17 | Tamaños, alineaciones y offsets de todos los structs, incluidos `CloneArgs` VER0/VER1/VER2. |
 | `syscall` | 1 | Números de syscall comunes. |
 | `time` | 1 | `Timespec::from_nanos` y `as_nanos`. |
-| **Total** | **22** | |
+| **Total** | **34** | |
 
 Comandos:
 
@@ -155,6 +157,6 @@ kernel-abi -> (nada)
   `Cargo.toml`.
 - Sin dependencias circulares; el grafo de `Cargo.toml` manda.
 - Límite blando: 600 líneas por archivo; duro: 800 (estándar 19 §2.1). El
-  máximo actual es `structs.rs` con 372 líneas, dentro de límite. Si
+  máximo actual es `structs.rs` con 583 líneas, dentro de límite. Si
   `structs.rs` crece, divide por dominio (`structs/fs.rs`, `structs/time.rs`,
   `structs/ipc.rs`, `tests.rs`) antes de superar 600.

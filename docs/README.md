@@ -41,14 +41,14 @@ la frontera pública y sus reglas; `tecnica.md` define el contrato en detalle;
 | [`tecnica.md`](tecnica.md) | Decisiones de diseño, layouts canónicos, niveles L0-L4, reparto de tests y próximos pasos. | Para entender por qué un tipo es así o qué garantiza un layout. | Implementador y reviewer. | §3 Decisiones, §4 Interfaz, §5 Niveles, §6 Testing |
 | [`estructura.md`](estructura.md) | Árbol de `src/`, responsabilidad por archivo, mapa de módulos, dónde añadir código y qué no debe entrar. | Antes de crear un tipo, mover un módulo o revisar límites de dependencia. | Implementador e integrador. | §2 Responsabilidad, §4 Dónde añadir, §6 Qué no entra, §7 Límites |
 
-No hay carpeta `tests/`, `benches/` ni `examples/` en este repo. Los 22 tests
+No hay carpeta `tests/`, `benches/` ni `examples/` en este repo. Los 34 tests
 de host viven en `#[cfg(test)] mod tests` dentro de cada módulo de `src/`.
 
 ## Mapa orientado a tareas
 
 | Pregunta real | Documento y sección | Código | Test |
 |---|---|---|---|
-| ¿Qué tamaño y offsets tiene `struct stat`? | `tecnica.md` §3 y §4 | [`../src/structs.rs`](../src/structs.rs) (`Stat`) | `stat_layout` |
+| ¿Qué tamaño y offsets tiene `struct stat` o `struct clone_args`? | `tecnica.md` §3 y §4 | [`../src/structs.rs`](../src/structs.rs) (`Stat`) | `stat_layout` |
 | ¿Cómo represento flags de `open` sin mezclar dominios? | `tecnica.md` §3 | [`../src/flags.rs`](../src/flags.rs) (`OpenFlags`) | `flags_union_and_contains` |
 | ¿Qué valor de `errno` devuelvo y cómo lo convierto? | `tecnica.md` §3 | [`../src/errno.rs`](../src/errno.rs) (`Errno`) | `errno_values_match_linux`, `errno_roundtrip` |
 | ¿Dónde añado una syscall nueva y actualizo `MAX_NR`? | `estructura.md` §4 "Nueva syscall" | [`../src/syscall.rs`](../src/syscall.rs) | `common_syscall_numbers` |
@@ -66,16 +66,18 @@ de host viven en `#[cfg(test)] mod tests` dentro de cada módulo de `src/`.
 
 | Módulo | Archivo(s) | Responsabilidad | API pública | Tests |
 |---|---|---|---|---|
-| Raíz | [`../src/lib.rs`](../src/lib.rs) | Declara módulos y reexporta los tipos base. | `Errno`, `Result`, `Pid`, `Uid`, `Gid`, `Mode`, `Off`, `Ino`, `Size`, `SyscallResult` | 0 |
+| Raíz | [`../src/lib.rs`](../src/lib.rs) | Declara módulos y reexporta los tipos base. | `Errno`, `Result`, `CloneArgs`, `Pid`, `Uid`, `Gid`, `Mode`, `Off`, `Ino`, `Size`, `SyscallResult` | 0 |
+| `caps` | [`../src/caps.rs`](../src/caps.rs) | ABI de `capget`/`capset` y capability sets. | `CapUserHeader`, `CapUserData`, `CAP_*` | 3 |
 | `errno` | [`../src/errno.rs`](../src/errno.rs) | Números de error Linux x86_64 y conversión. | `Errno` (`repr(i32)`), `Result<T>`, `as_i32`, `as_i64`, `from_i32` | 2 |
 | `types` | [`../src/types.rs`](../src/types.rs) | Newtypes escalares y constantes de argumentos. | `Pid`, `Uid`, `Gid`, `Mode`, `Dev`, `Ino`, `Off`, `Size`, `ClockId`; módulos `at`, `seek`, `wait`, `rename`; `STD*_FILENO` | 2 |
-| `flags` | [`../src/flags.rs`](../src/flags.rs) | Flags como newtypes `repr(transparent)`. | `OpenFlags`, `AccessMode`, `MapFlags`, `ProtFlags`, `CloneFlags`, `StatxMask`, `EpollFlags`, `FutexFlags` | 3 |
-| `signal` | [`../src/signal.rs`](../src/signal.rs) | Números de señal y flags de `sigaction`/`sigprocmask`. | `Signal`, constantes `SIG*`, módulos `action` y `sig` | 1 |
-| `structs` | [`../src/structs.rs`](../src/structs.rs) | Estructuras `repr(C)` que cruzan la syscall. | `Timespec`, `Timeval`, `Stat`, `UtsName`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrUn`, `Rlimit`, `Statx`, `LinuxDirent`, `LinuxDirent64`, `EpollEvent` | 12 |
+| `flags` | [`../src/flags.rs`](../src/flags.rs) | Flags como newtypes `repr(transparent)`. | `OpenFlags`, `AccessMode`, `MapFlags`, `ProtFlags`, `CloneFlags`, `StatxMask`, `EpollFlags`, `FutexFlags` | 4 |
+| `signal` | [`../src/signal.rs`](../src/signal.rs) | Números de señal y flags de `sigaction`/`sigprocmask`. | `Signal`, constantes `SIG*`, módulos `action` y `sig` | 2 |
+| `statfs` | [`../src/statfs.rs`](../src/statfs.rs) | Magias y flags de `statfs`. | constantes `*_MAGIC`, `StatfsFlags` | 2 |
+| `structs` | [`../src/structs.rs`](../src/structs.rs) | Estructuras `repr(C)` que cruzan la syscall. | `Timespec`, `Timeval`, `Stat`, `UtsName`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrUn`, `Rlimit`, `Statx`, `CloneArgs`, `LinuxDirent`, `LinuxDirent64`, `EpollEvent` | 17 |
 | `syscall` | [`../src/syscall.rs`](../src/syscall.rs) | Números de syscall x86_64. | `MAX_NR`, módulo `nr` | 1 |
 | `time` | [`../src/time.rs`](../src/time.rs) | Relojes y helpers de tiempo. | `CLOCK_*`, `NSEC_PER_SEC`, `USEC_PER_SEC`, `Timespec::{new, from_nanos, as_nanos}`, `Timeval::from_micros` | 1 |
 
-Total: 22 tests de host. La tabla no repite el detalle de cada campo; para eso
+Total: 34 tests de host. La tabla no repite el detalle de cada campo; para eso
 está `tecnica.md` §3-§5 y el propio código.
 
 ## Superficie pública y contratos estables
@@ -124,7 +126,7 @@ layouts comprobables sin `unsafe`.
 
 | Tipo | Qué cubre | Comando |
 |---|---|---|
-| Host (22) | Valores de `errno`, transparencia de newtypes, unión de flags, señales, tamaños/alineaciones/offsets, números de syscall y helpers de tiempo. | `cargo test -p kernel-abi --offline` |
+| Host (34) | Valores de `errno`, transparencia de newtypes, unión de flags, señales, tamaños/alineaciones/offsets, números de syscall y helpers de tiempo. | `cargo test -p kernel-abi --offline` |
 | Compilación bare-metal | Que el crate compila para el target del kernel sin `std`. | `cargo check -p kernel-abi --target x86_64-unknown-none --offline` |
 | Lint | Ausencia de avisos en el crate y sus tests. | `cargo clippy -p kernel-abi --all-targets --offline -- -D warnings` |
 | Integración externa | Comportamiento observable de syscalls y layouts a través del kernel y userland. | Smokes de `kernel-tests` |

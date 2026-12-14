@@ -11,6 +11,7 @@
 #![cfg_attr(not(test), no_std)]
 #![forbid(unsafe_code)]
 
+pub mod caps;
 pub mod errno;
 pub mod flags;
 pub mod signal;
@@ -21,4 +22,5 @@ pub mod time;
 pub mod types;
 
 pub use errno::{Errno, Result};
+pub use structs::CloneArgs;
 pub use types::{Gid, Ino, Mode, Off, Pid, Size, SyscallResult, Uid};

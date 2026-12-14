@@ -275,6 +275,38 @@ pub struct EpollEvent {
     pub data: u64,
 }
 
+/// `struct clone_args` (x86_64 Linux layout, 88 bytes).
+///
+/// `clone3(args, size)` accepts the three historical sizes exposed as
+/// [`CloneArgs::SIZE_VER0`], [`CloneArgs::SIZE_VER1`] and
+/// [`CloneArgs::SIZE_VER2`]; shorter requests leave the trailing fields zero.
+/// All fields are `u64` in the kernel ABI, even when userspace passes a
+/// pointer or a descriptor number.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CloneArgs {
+    pub flags: u64,
+    pub pidfd: u64,
+    pub child_tid: u64,
+    pub parent_tid: u64,
+    pub exit_signal: u64,
+    pub stack: u64,
+    pub stack_size: u64,
+    pub tls: u64,
+    pub set_tid: u64,
+    pub set_tid_size: u64,
+    pub cgroup: u64,
+}
+
+impl CloneArgs {
+    /// `CLONE_ARGS_SIZE_VER0`: Linux 5.3, ends after `tls`.
+    pub const SIZE_VER0: usize = 64;
+    /// `CLONE_ARGS_SIZE_VER1`: Linux 5.5, adds `set_tid`/`set_tid_size`.
+    pub const SIZE_VER1: usize = 80;
+    /// `CLONE_ARGS_SIZE_VER2`: Linux 5.7, adds `cgroup`; current size.
+    pub const SIZE_VER2: usize = 88;
+}
+
 /// A directory entry as returned by `getdents64`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
@@ -505,5 +537,47 @@ mod tests {
         assert_eq!(offset_of!(LinuxDirent, d_off), 8);
         assert_eq!(offset_of!(LinuxDirent, d_reclen), 16);
         assert_eq!(offset_of!(LinuxDirent, d_name), 18);
+    }
+
+    #[test]
+    fn clone_args_layout_is_the_linux_abi() {
+        use core::mem::{align_of, offset_of, size_of};
+
+        assert_eq!(size_of::<CloneArgs>(), CloneArgs::SIZE_VER2);
+        assert_eq!(size_of::<CloneArgs>(), 88);
+        assert_eq!(align_of::<CloneArgs>(), 8);
+        assert_eq!(CloneArgs::SIZE_VER0, 64);
+        assert_eq!(CloneArgs::SIZE_VER1, 80);
+        assert_eq!(CloneArgs::SIZE_VER2, 88);
+
+        assert_eq!(offset_of!(CloneArgs, flags), 0);
+        assert_eq!(offset_of!(CloneArgs, pidfd), 8);
+        assert_eq!(offset_of!(CloneArgs, child_tid), 16);
+        assert_eq!(offset_of!(CloneArgs, parent_tid), 24);
+        assert_eq!(offset_of!(CloneArgs, exit_signal), 32);
+        assert_eq!(offset_of!(CloneArgs, stack), 40);
+        assert_eq!(offset_of!(CloneArgs, stack_size), 48);
+        assert_eq!(offset_of!(CloneArgs, tls), 56);
+        assert_eq!(offset_of!(CloneArgs, set_tid), 64);
+        assert_eq!(offset_of!(CloneArgs, set_tid_size), 72);
+        assert_eq!(offset_of!(CloneArgs, cgroup), 80);
+    }
+
+    #[test]
+    fn clone_args_versions_end_at_the_expected_field() {
+        use core::mem::size_of;
+
+        assert_eq!(
+            core::mem::offset_of!(CloneArgs, tls) + size_of::<u64>(),
+            CloneArgs::SIZE_VER0
+        );
+        assert_eq!(
+            core::mem::offset_of!(CloneArgs, set_tid_size) + size_of::<u64>(),
+            CloneArgs::SIZE_VER1
+        );
+        assert_eq!(
+            core::mem::offset_of!(CloneArgs, cgroup) + size_of::<u64>(),
+            CloneArgs::SIZE_VER2
+        );
     }
 }
