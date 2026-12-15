@@ -12,8 +12,10 @@ cambia mal, los binarios Arch dejan de funcionar.
 | `errno` | `Errno` (`repr(i32)`), `Result` y conversiones `as_i32`/`as_i64`/`from_i32` |
 | `types` | `Pid`, `Uid`, `Gid`, `Mode`, `Dev`, `Ino`, `Off`, `Size`, `ClockId`, `SyscallResult`; constantes `AT_*`, `SEEK_*`, `W*`, `RENAME_*`, `STD*_FILENO` |
 | `flags` | `OpenFlags`, `MapFlags`, `ProtFlags`, `CloneFlags`, `EpollFlags`, `FutexFlags`, `StatxMask`, `AccessMode` |
+| `mount` | Constantes de la API nueva de montaje: `FSOPEN_CLOEXEC`, `FSMOUNT_CLOEXEC`, `MOVE_MOUNT_*`, `MOUNT_ATTR_*` y `fsconfig::*` |
 | `signal` | `Signal`, números de señal, flags de `sigaction` y modos de `sigprocmask` |
-| `structs` | `Timespec`, `Timeval`, `Stat`, `UtsName`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrUn`, `Rlimit`, `StatxTimestamp`, `Statx`, `LinuxDirent`, `LinuxDirent64`, `EpollEvent` |
+| `socket` | `Ucred` (12 bytes) y `CmsgHdr` (16 bytes) de `SCM_CREDENTIALS`; payload `int[]` de `SCM_RIGHTS` |
+| `structs` | `Timespec`, `Timeval`, `Stat`, `UtsName`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrNl`, `SockaddrUn`, `Rlimit`, `StatxTimestamp`, `Statx`, `CloneArgs`, `LinuxDirent`, `LinuxDirent64`, `EpollEvent`; reexporta `Ucred`/`CmsgHdr` |
 | `syscall` | números x86_64 (`nr::*`) y `MAX_NR` |
 | `time` | `CLOCK_*`, helpers de `Timespec` y `Timeval` |
 

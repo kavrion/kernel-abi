@@ -1,7 +1,7 @@
 # kernel-abi — documentación técnica
 
-**Versión:** 0.2 · **Fecha:** 2026-12-08 · **Estado:** contrato ABI inicial;
-22 tests de host
+**Versión:** 0.3 · **Fecha:** 2026-12-14 · **Estado:** contrato ABI inicial;
+39 tests de host
 
 ## 1. Propósito
 
@@ -26,13 +26,24 @@ cambio incompatible aquí rompe binarios Arch.
    enteros sueltos. Evita `O_RDONLY | PROT_WRITE` accidental.
 3. **Structs `repr(C)`** y tests de tamaño/alineación. `Stat` es el layout
    Linux x86_64 de 144 bytes; `Termios` es el de 60 bytes (`c_cc` en 17,
-   `c_ispeed`/`c_ospeed` en 52/56), `WinSize` el de 8 bytes y `Statx` el de
-   256 bytes (`stx_mnt_id` en 0x90, `__spare` en 0x98). `LinuxDirent` y
-   `LinuxDirent64` describen las cabeceras de 18 y 19 bytes de `getdents` y
-   `getdents64`.
+   `c_ispeed`/`c_ospeed` en 52/56), `WinSize` el de 8 bytes, `Statx` el de
+   256 bytes (`stx_mnt_id` en 0x90, `__spare` en 0x98) y `CloneArgs` el
+   `struct clone_args` de 88 bytes con las versiones de 64 (`SIZE_VER0`), 80
+   (`SIZE_VER1`) y 88 (`SIZE_VER2`). `LinuxDirent` y `LinuxDirent64` describen
+   las cabeceras de 18 y 19 bytes de `getdents` y `getdents64`.
+   `SockaddrNl` ocupa 12 bytes (familia 0, pad 2, pid 4, groups 8); en
+   `socket.rs`, `Ucred` ocupa 12 bytes (`pid`/`uid`/`gid` en 0/4/8) y `CmsgHdr`
+   16 bytes (`cmsg_len` en 0, `cmsg_level` en 8, `cmsg_type` en 12).
+5. **API nueva de montaje** en el módulo `mount`: `FSOPEN_CLOEXEC` y
+   `FSMOUNT_CLOEXEC` valen 1; `MOVE_MOUNT_F_EMPTY_PATH = 4` y
+   `MOVE_MOUNT_T_EMPTY_PATH = 0x40`; `MOUNT_ATTR_RDONLY/NOSUID/NODEV/NOEXEC`
+   valen 1/2/4/8 y los bits de atime son distintos de los `MS_*` clásicos.
+   `fsconfig` sigue el enum Linux: `SET_FLAG=0`, `SET_STRING=1`,
+   `SET_BINARY=2`, `SET_PATH=3`, `SET_PATH_EMPTY=4`, `SET_FD=5`,
+   `CMD_CREATE=6`, `CMD_RECONFIGURE=7` y `CMD_CREATE_EXCL=8`.
 4. **Números de syscall** en `syscall::nr`; el kernel devuelve `-ENOSYS` para
    los no listados.
-5. **Sin `unsafe`**: este crate no toca memoria; solo describe el contrato.
+6. **Sin `unsafe`**: este crate no toca memoria; solo describe el contrato.
 
 ## 4. Interfaz pública
 
@@ -45,6 +56,8 @@ impl OpenFlags { pub const CREAT: Self; pub const CLOEXEC: Self; /* ... */ }
 
 pub mod syscall { pub mod nr { pub const READ: u64 = 0; /* ... */ } }
 
+#[repr(C)] pub struct Ucred { pub pid: i32, pub uid: u32, pub gid: u32 }
+#[repr(C)] pub struct CmsgHdr { pub cmsg_len: usize, pub cmsg_level: i32, pub cmsg_type: i32 }
 #[repr(C)] pub struct Timespec { pub tv_sec: i64, pub tv_nsec: i64 }
 #[repr(C)] pub struct Stat { pub st_dev: u64, /* ... */ pub __unused: [i64; 3] }
 ```
@@ -61,10 +74,10 @@ pub mod syscall { pub mod nr { pub const READ: u64 = 0; /* ... */ } }
 
 ## 6. Testing
 
-- `cargo test -p kernel-abi --offline` en host: 22 tests.
+- `cargo test -p kernel-abi --offline` en host: 39 tests.
 - Tests de `size_of`, `align_of`, `offset_of`.
-- Reparto actual: `errno` 2, `types` 2, `flags` 3, `signal` 1, `structs` 12,
-  `syscall` 1, `time` 1.
+- Reparto actual: `caps` 3, `errno` 2, `types` 2, `flags` 4, `mount` 4,
+  `signal` 2, `statfs` 2, `socket` 1, `structs` 17, `syscall` 1, `time` 1.
 - En CI futuro: comparación con `statx`/`utsname` de Linux mediante un helper C
   o valores canónicos.
 
@@ -72,7 +85,9 @@ pub mod syscall { pub mod nr { pub const READ: u64 = 0; /* ... */ } }
 
 1. Añadir `Rusage`; `Statx` ya está completo a 256 bytes.
 2. Añadir `SigAction`, `SigSet` e `Itimerval`; `Rlimit` ya existe.
-3. Añadir flags de `openat2` (`RESOLVE_*`), `mount`, `seccomp` e `inotify`;
-   revisar `EpollFlags`/`FutexFlags` al implementar cada syscall.
+3. Añadir flags de `openat2` (`RESOLVE_*`), `seccomp` e `inotify`; las
+   constantes de la API nueva de montaje ya están en `mount`, incluida la
+   tabla canónica de comandos de `fsconfig`; revisar `EpollFlags`/`FutexFlags`
+   al implementar cada syscall.
 4. Generar un test de conformidad contra los headers de Linux.
 5. Versionar el crate (`kernel_abi_version`) expuesto en `/proc/version`.

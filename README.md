@@ -3,7 +3,7 @@
 Contrato de ABI de userspace de Linux para kernel. Es la frontera pública: si esto
 cambia mal, los binarios Arch dejan de funcionar.
 
-Estado F2 (bloque ABI inicial); 22 tests de host.
+Estado F2 (bloque ABI inicial); 39 tests de host.
 
 | Documento | Contenido |
 |---|---|

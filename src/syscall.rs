@@ -137,6 +137,7 @@ pub mod nr {
     pub const RT_SIGTIMEDWAIT: u64 = 128;
     pub const RT_SIGQUEUEINFO: u64 = 129;
     pub const RT_SIGSUSPEND: u64 = 130;
+    pub const RT_TGSIGQUEUEINFO: u64 = 297;
     pub const SIGALTSTACK: u64 = 131;
     pub const UTIME: u64 = 132;
     pub const MKNOD: u64 = 133;
@@ -352,6 +353,13 @@ mod tests {
         assert_eq!(nr::TIMERFD_SETTIME, 286);
         assert_eq!(nr::TIMERFD_GETTIME, 287);
         assert_eq!(nr::STATX, 332);
+        assert_eq!(nr::OPEN_TREE, 428);
+        assert_eq!(nr::MOVE_MOUNT, 429);
+        assert_eq!(nr::FSOPEN, 430);
+        assert_eq!(nr::FSCONFIG, 431);
+        assert_eq!(nr::FSMOUNT, 432);
+        assert_eq!(nr::FSPICK, 433);
         assert_eq!(nr::CLONE3, 435);
+        assert_eq!(nr::MOUNT_SETATTR, 442);
     }
 }
