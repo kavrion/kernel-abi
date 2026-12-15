@@ -65,6 +65,10 @@ pub mod sfd {
 
 /// `ssi_code` value of a userspace-generated signal.
 pub const SI_USER: i32 = 0;
+/// `si_code` value for `sigqueue`/`rt_sigqueueinfo`.
+pub const SI_QUEUE: i32 = -1;
+/// `si_code` value reserved for `tgkill`; userspace may not forge it.
+pub const SI_TKILL: i32 = -6;
 
 #[cfg(test)]
 mod tests {

@@ -201,6 +201,8 @@ pub struct SockaddrNl {
     pub nl_groups: u32,
 }
 
+pub use crate::socket::{CmsgHdr, Ucred};
+
 /// `struct sockaddr_un`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -19,7 +19,7 @@ comportamiento verificable, en los tests dentro de `src/`.
 |---|---|---|
 | Entender el contrato y sus reglas | `contrato.md` | `tecnica.md` §1-§3 |
 | Saber qué está implementado y qué falta | `estado.md` | `tecnica.md` §7, `README.md` § Límites |
-| Ver un layout, un offset o un número | `tecnica.md` §3-§5 | `../src/structs.rs`, `../src/syscall.rs` |
+| Ver un layout, un offset o un número | `tecnica.md` §3-§5 | `../src/structs.rs`, `../src/socket.rs`, `../src/syscall.rs` |
 | Añadir un tipo, flag, errno o syscall | `estructura.md` §4 | Tests del módulo afectado |
 | Revisar compatibilidad con Linux | `tecnica.md` §3-§6 | `../src/*.rs` y la suite de host |
 | Saber qué falta o qué es deuda | `tecnica.md` §7 | `estado.md` |
@@ -41,7 +41,7 @@ la frontera pública y sus reglas; `tecnica.md` define el contrato en detalle;
 | [`tecnica.md`](tecnica.md) | Decisiones de diseño, layouts canónicos, niveles L0-L4, reparto de tests y próximos pasos. | Para entender por qué un tipo es así o qué garantiza un layout. | Implementador y reviewer. | §3 Decisiones, §4 Interfaz, §5 Niveles, §6 Testing |
 | [`estructura.md`](estructura.md) | Árbol de `src/`, responsabilidad por archivo, mapa de módulos, dónde añadir código y qué no debe entrar. | Antes de crear un tipo, mover un módulo o revisar límites de dependencia. | Implementador e integrador. | §2 Responsabilidad, §4 Dónde añadir, §6 Qué no entra, §7 Límites |
 
-No hay carpeta `tests/`, `benches/` ni `examples/` en este repo. Los 34 tests
+No hay carpeta `tests/`, `benches/` ni `examples/` en este repo. Los 39 tests
 de host viven en `#[cfg(test)] mod tests` dentro de cada módulo de `src/`.
 
 ## Mapa orientado a tareas
@@ -59,6 +59,7 @@ de host viven en `#[cfg(test)] mod tests` dentro de cada módulo de `src/`.
 | ¿Qué señales y flags de `sigaction` existen? | `tecnica.md` §4 | [`../src/signal.rs`](../src/signal.rs) | `common_signals` |
 | ¿Cómo se evita mezclar `Pid`, `Uid` y `Off`? | `tecnica.md` §3 | [`../src/types.rs`](../src/types.rs) | `newtypes_are_transparent` |
 | ¿Dónde están las constantes `AT_*` y `SEEK_*`? | `tecnica.md` §4 | [`../src/types.rs`](../src/types.rs) | `at_constants_match_linux` |
+| ¿Qué layout tienen `ucred` y `cmsghdr` para `SCM_CREDENTIALS`? | `tecnica.md` §3 | [`../src/socket.rs`](../src/socket.rs) (`Ucred`, `CmsgHdr`) | `socket::tests::credential_control_layouts` |
 | ¿Qué hago si cambio un struct existente? | `estructura.md` §6 y §7 | `../src/structs.rs` | Tests de `size_of`/`offset_of` del módulo |
 | ¿Por qué el crate no puede tener dependencias? | `estructura.md` §7 | [`../Cargo.toml`](../Cargo.toml) | `cargo check` del crate |
 
@@ -71,13 +72,15 @@ de host viven en `#[cfg(test)] mod tests` dentro de cada módulo de `src/`.
 | `errno` | [`../src/errno.rs`](../src/errno.rs) | Números de error Linux x86_64 y conversión. | `Errno` (`repr(i32)`), `Result<T>`, `as_i32`, `as_i64`, `from_i32` | 2 |
 | `types` | [`../src/types.rs`](../src/types.rs) | Newtypes escalares y constantes de argumentos. | `Pid`, `Uid`, `Gid`, `Mode`, `Dev`, `Ino`, `Off`, `Size`, `ClockId`; módulos `at`, `seek`, `wait`, `rename`; `STD*_FILENO` | 2 |
 | `flags` | [`../src/flags.rs`](../src/flags.rs) | Flags como newtypes `repr(transparent)`. | `OpenFlags`, `AccessMode`, `MapFlags`, `ProtFlags`, `CloneFlags`, `StatxMask`, `EpollFlags`, `FutexFlags` | 4 |
+| `mount` | [`../src/mount.rs`](../src/mount.rs) | Constantes de la API nueva de montaje. | `FSOPEN_CLOEXEC`, `FSMOUNT_CLOEXEC`, `MOVE_MOUNT_*`, `MOUNT_ATTR_*`, `fsconfig::*` | 4 |
 | `signal` | [`../src/signal.rs`](../src/signal.rs) | Números de señal y flags de `sigaction`/`sigprocmask`. | `Signal`, constantes `SIG*`, módulos `action` y `sig` | 2 |
+| `socket` | [`../src/socket.rs`](../src/socket.rs) | Estructuras de control de sockets (`SCM_CREDENTIALS` y `SCM_RIGHTS`). | `Ucred` (12 bytes), `CmsgHdr` (16 bytes) | 1 |
 | `statfs` | [`../src/statfs.rs`](../src/statfs.rs) | Magias y flags de `statfs`. | constantes `*_MAGIC`, `StatfsFlags` | 2 |
-| `structs` | [`../src/structs.rs`](../src/structs.rs) | Estructuras `repr(C)` que cruzan la syscall. | `Timespec`, `Timeval`, `Stat`, `UtsName`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrUn`, `Rlimit`, `Statx`, `CloneArgs`, `LinuxDirent`, `LinuxDirent64`, `EpollEvent` | 17 |
+| `structs` | [`../src/structs.rs`](../src/structs.rs) | Estructuras `repr(C)` que cruzan la syscall. | `Timespec`, `Timeval`, `Stat`, `UtsName`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrNl`, `SockaddrUn`, `Rlimit`, `Statx`, `CloneArgs`, `LinuxDirent`, `LinuxDirent64`, `EpollEvent`; reexporta `Ucred`/`CmsgHdr` | 17 |
 | `syscall` | [`../src/syscall.rs`](../src/syscall.rs) | Números de syscall x86_64. | `MAX_NR`, módulo `nr` | 1 |
 | `time` | [`../src/time.rs`](../src/time.rs) | Relojes y helpers de tiempo. | `CLOCK_*`, `NSEC_PER_SEC`, `USEC_PER_SEC`, `Timespec::{new, from_nanos, as_nanos}`, `Timeval::from_micros` | 1 |
 
-Total: 34 tests de host. La tabla no repite el detalle de cada campo; para eso
+Total: 39 tests de host. La tabla no repite el detalle de cada campo; para eso
 está `tecnica.md` §3-§5 y el propio código.
 
 ## Superficie pública y contratos estables
@@ -126,7 +129,7 @@ layouts comprobables sin `unsafe`.
 
 | Tipo | Qué cubre | Comando |
 |---|---|---|
-| Host (34) | Valores de `errno`, transparencia de newtypes, unión de flags, señales, tamaños/alineaciones/offsets, números de syscall y helpers de tiempo. | `cargo test -p kernel-abi --offline` |
+| Host (39) | Valores de `errno`, transparencia de newtypes, unión de flags, señales, tamaños/alineaciones/offsets, números de syscall y helpers de tiempo. | `cargo test -p kernel-abi --offline` |
 | Compilación bare-metal | Que el crate compila para el target del kernel sin `std`. | `cargo check -p kernel-abi --target x86_64-unknown-none --offline` |
 | Lint | Ausencia de avisos en el crate y sus tests. | `cargo clippy -p kernel-abi --all-targets --offline -- -D warnings` |
 | Integración externa | Comportamiento observable de syscalls y layouts a través del kernel y userland. | Smokes de `kernel-tests` |
@@ -149,8 +152,9 @@ el síntoma aparece primero en esos smokes, no en los tests de host.
 ## Límites, deuda y próximos pasos
 
 - El contrato es inicial y cubre lo que usan L0-L3. Faltan `Rusage`, `SigAction`,
-  `SigSet`, `Itimerval`, flags de `openat2`/`mount`/`seccomp`/`inotify` y la
-  revisión de `EpollFlags`/`FutexFlags` al implementar cada syscall.
+  `SigSet`, `Itimerval`, flags de `openat2`/`seccomp`/`inotify` y la revisión de
+  `EpollFlags`/`FutexFlags` al implementar cada syscall; la API nueva de montaje
+  ya tiene sus constantes en el módulo `mount`.
 - `from_i32()` no es exhaustivo: si se añade un `Errno` que deba reconstruirse
   desde un entero, hay que ampliar la conversión y su test.
 - La conformidad automática contra headers de Linux sigue pendiente; hoy se usan

@@ -21,7 +21,9 @@ kernel-abi/
     ├── errno.rs
     ├── types.rs
     ├── flags.rs
+    ├── mount.rs
     ├── signal.rs
+    ├── socket.rs
     ├── structs.rs
     ├── syscall.rs
     └── time.rs
@@ -37,8 +39,10 @@ No hay carpeta `tests/`: los tests de host viven dentro de cada módulo.
 | `errno.rs` | 223 | Números de error Linux x86_64 y conversiones. | `Errno` (`repr(i32)`), `Result`, `as_i32`, `as_i64`, `from_i32`. |
 | `types.rs` | 92 | Newtypes escalares y constantes de argumentos. | `Pid`, `Uid`, `Gid`, `Mode`, `Dev`, `Ino`, `Off`, `Size`, `ClockId`, `SyscallResult`; módulos `at`, `seek`, `wait`, `rename`; `STD*_FILENO`. |
 | `flags.rs` | 275 | Flags de syscall como structs `repr(transparent)`. | `OpenFlags`, `AccessMode`, `MapFlags`, `ProtFlags`, `CloneFlags`, `StatxMask`, `EpollFlags`, `FutexFlags`. |
+| `mount.rs` | 118 | Constantes de la API nueva de montaje Linux. | `FSOPEN_CLOEXEC`, `FSMOUNT_CLOEXEC`, `MOVE_MOUNT_*`, `MOUNT_ATTR_*`, `fsconfig::{SET_*, CMD_*}`. |
 | `signal.rs` | 87 | Números de señal y flags de `sigaction`/`sigprocmask`. | `Signal`, constantes `SIG*`, módulos `action` y `sig`. |
-| `structs.rs` | 583 | Estructuras `repr(C)` que cruzan la syscall. | `Timespec`, `Timeval`, `Stat`, `UtsName`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrUn`, `Rlimit`, `StatxTimestamp`, `Statx`, `CloneArgs`, `EpollEvent`, `LinuxDirent`, `LinuxDirent64`. |
+| `socket.rs` | 43 | Estructuras de control de sockets (`SCM_CREDENTIALS` y `SCM_RIGHTS`). | `Ucred` (12 bytes), `CmsgHdr` (16 bytes). |
+| `structs.rs` | 585 | Estructuras `repr(C)` que cruzan la syscall. | `Timespec`, `Timeval`, `Stat`, `UtsName`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrNl`, `SockaddrUn`, `Rlimit`, `StatxTimestamp`, `Statx`, `CloneArgs`, `EpollEvent`, `LinuxDirent`, `LinuxDirent64`; reexporta `Ucred`/`CmsgHdr`. |
 | `syscall.rs` | 357 | Números de syscall x86_64. | `MAX_NR`, módulo `nr`. |
 | `time.rs` | 71 | Constantes de reloj y helpers de tiempo. | `CLOCK_*`, `NSEC_PER_SEC`, `USEC_PER_SEC`, `Timespec::{new,from_nanos,as_nanos}`, `Timeval::from_micros`. |
 
@@ -49,7 +53,9 @@ lib
 ├── errno
 ├── types ──────> errno::Result
 ├── flags
+├── mount
 ├── signal
+├── socket
 ├── structs
 ├── syscall
 └── time ───────> structs (Timespec, Timeval)
@@ -80,7 +86,8 @@ renumeres. Si debe poder reconstruirse desde un entero, añade el caso a
 Añade una instancia de la macro `flags!` en `flags.rs` o amplía una existente
 con el valor Linux exacto. Los flags de dominios distintos no se mezclan: cada
 tipo es un newtype. Añade un test de `bits`/`contains`/unión si el valor es
-nuevo.
+nuevo. Las constantes de la API nueva de montaje viven en `mount.rs` y fijan
+los valores de `include/uapi/linux/mount.h`.
 
 ### Nueva estructura ABI
 
@@ -117,12 +124,14 @@ nuevo.
 | `errno` | 2 | Valores Linux y conversión `from_i32`. |
 | `types` | 2 | Transparencia de newtypes y constantes `AT_*`. |
 | `flags` | 4 | Unión/intersección, `CloneFlags`, `StatxMask` y constantes de xattr. |
+| `mount` | 4 | Flags de descriptores, comandos `fsconfig`, flags de `move_mount` y atributos de montaje Linux. |
 | `signal` | 2 | Señales comunes y flags de `signalfd`. |
 | `statfs` | 2 | Magias de filesystem y bits de flags. |
-| `structs` | 17 | Tamaños, alineaciones y offsets de todos los structs, incluidos `CloneArgs` VER0/VER1/VER2. |
+| `socket` | 1 | Layout de `Ucred` (12 bytes) y `CmsgHdr` (16 bytes) usados por `SCM_CREDENTIALS`; `SCM_RIGHTS` lleva un array nativo de `int` tras el `cmsghdr`. |
+| `structs` | 17 | Tamaños, alineaciones y offsets de todos los structs, incluidos `SockaddrNl` y `CloneArgs` VER0/VER1/VER2. |
 | `syscall` | 1 | Números de syscall comunes. |
 | `time` | 1 | `Timespec::from_nanos` y `as_nanos`. |
-| **Total** | **34** | |
+| **Total** | **39** | |
 
 Comandos:
 
@@ -157,6 +166,6 @@ kernel-abi -> (nada)
   `Cargo.toml`.
 - Sin dependencias circulares; el grafo de `Cargo.toml` manda.
 - Límite blando: 600 líneas por archivo; duro: 800 (estándar 19 §2.1). El
-  máximo actual es `structs.rs` con 583 líneas, dentro de límite. Si
-  `structs.rs` crece, divide por dominio (`structs/fs.rs`, `structs/time.rs`,
-  `structs/ipc.rs`, `tests.rs`) antes de superar 600.
+  máximo actual es `structs.rs` con 585 líneas y `socket.rs` con 43, dentro de
+  límite. Si `structs.rs` crece, divide por dominio (`structs/fs.rs`,
+  `structs/time.rs`, `structs/ipc.rs`, `tests.rs`) antes de superar 600.
