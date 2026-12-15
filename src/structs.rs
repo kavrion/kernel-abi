@@ -88,10 +88,11 @@ pub struct WinSize {
     pub ws_ypixel: u16,
 }
 
-/// `struct termios` (x86_64 Linux layout, 60 bytes).
+/// Kernel `struct termios` ABI on x86_64 (36 bytes: `NCCS = 19`).
 ///
-/// The kernel only models the fields a line-oriented console needs; the rest of
-/// the structure is zeroed.
+/// This is the layout exchanged by `TCGETS`/`TCSETS*`; userspace C libraries
+/// convert to/from their wider `struct termios` on their own. Speed values live
+/// in `termios2` (`TCGETS2`/`TCSETS2`).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Termios {
@@ -100,9 +101,7 @@ pub struct Termios {
     pub c_cflag: u32,
     pub c_lflag: u32,
     pub c_line: u8,
-    pub c_cc: [u8; 32],
-    pub c_ispeed: u32,
-    pub c_ospeed: u32,
+    pub c_cc: [u8; 19],
 }
 
 /// `struct pollfd`.
@@ -405,7 +404,7 @@ mod tests {
     fn termios_layout() {
         use core::mem::{align_of, offset_of, size_of};
 
-        assert_eq!(size_of::<Termios>(), 60);
+        assert_eq!(size_of::<Termios>(), 36);
         assert_eq!(align_of::<Termios>(), 4);
         assert_eq!(offset_of!(Termios, c_iflag), 0);
         assert_eq!(offset_of!(Termios, c_oflag), 4);
@@ -413,8 +412,6 @@ mod tests {
         assert_eq!(offset_of!(Termios, c_lflag), 12);
         assert_eq!(offset_of!(Termios, c_line), 16);
         assert_eq!(offset_of!(Termios, c_cc), 17);
-        assert_eq!(offset_of!(Termios, c_ispeed), 52);
-        assert_eq!(offset_of!(Termios, c_ospeed), 56);
     }
 
     #[test]

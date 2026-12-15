@@ -10,6 +10,27 @@ pub const FSOPEN_CLOEXEC: u32 = 0x0000_0001;
 /// `fsmount(2)` flag: set close-on-exec on the mount descriptor.
 pub const FSMOUNT_CLOEXEC: u32 = 0x0000_0001;
 
+/// `open_tree(2)`: clone the mount subtree into a detached tree.
+pub const OPEN_TREE_CLONE: u32 = 0x0000_0001;
+/// `open_tree(2)`: close-on-exec flag (same value as `O_CLOEXEC`).
+pub const OPEN_TREE_CLOEXEC: u32 = 0o2000000;
+/// `open_tree(2)`/`mount_setattr(2)`: recurse into child mounts.
+pub const AT_RECURSIVE: u32 = 0x0000_8000;
+/// `open_tree(2)`/`mount_setattr(2)`: keep a final symlink unresolved.
+pub const AT_SYMLINK_NOFOLLOW: u32 = 0x0000_0100;
+/// `open_tree(2)`/`mount_setattr(2)`: resolve an empty path through the fd.
+pub const AT_EMPTY_PATH: u32 = 0x0000_1000;
+
+/// `struct mount_attr` used by `mount_setattr(2)` on x86_64 Linux.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MountAttr {
+    pub attr_set: u64,
+    pub attr_clr: u64,
+    pub propagation: u64,
+    pub userns_fd: u64,
+}
+
 /// `move_mount(2)`: follow symlinks in `from_path`.
 pub const MOVE_MOUNT_F_SYMLINKS: u32 = 0x0000_0001;
 /// `move_mount(2)`: follow automounts in `from_path`.
@@ -71,9 +92,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn mount_attr_layout_matches_linux() {
+        assert_eq!(core::mem::size_of::<MountAttr>(), 32);
+        assert_eq!(core::mem::offset_of!(MountAttr, attr_set), 0);
+        assert_eq!(core::mem::offset_of!(MountAttr, attr_clr), 8);
+        assert_eq!(core::mem::offset_of!(MountAttr, propagation), 16);
+        assert_eq!(core::mem::offset_of!(MountAttr, userns_fd), 24);
+    }
+
+    #[test]
     fn open_and_mount_descriptor_flags_match_linux() {
         assert_eq!(FSOPEN_CLOEXEC, 1);
         assert_eq!(FSMOUNT_CLOEXEC, 1);
+        assert_eq!(OPEN_TREE_CLONE, 1);
+        assert_eq!(OPEN_TREE_CLOEXEC, 0o2000000);
+        assert_eq!(AT_RECURSIVE, 0x8000);
+        assert_eq!(AT_SYMLINK_NOFOLLOW, 0x100);
+        assert_eq!(AT_EMPTY_PATH, 0x1000);
     }
 
     #[test]
