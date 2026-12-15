@@ -45,6 +45,12 @@ pub mod nr {
     pub const GETITIMER: u64 = 36;
     pub const ALARM: u64 = 37;
     pub const SETITIMER: u64 = 38;
+    pub const SCHED_SETPARAM: u64 = 142;
+    pub const SCHED_GETPARAM: u64 = 143;
+    pub const SCHED_SETSCHEDULER: u64 = 144;
+    pub const SCHED_GETSCHEDULER: u64 = 145;
+    pub const SETTIMEOFDAY: u64 = 164;
+    pub const KCMP: u64 = 312;
     pub const GETPID: u64 = 39;
     pub const SENDFILE: u64 = 40;
     pub const SOCKET: u64 = 41;
@@ -196,6 +202,8 @@ pub mod nr {
     pub const ADD_KEY: u64 = 248;
     pub const REQUEST_KEY: u64 = 249;
     pub const KEYCTL: u64 = 250;
+    pub const IOPRIO_SET: u64 = 251;
+    pub const IOPRIO_GET: u64 = 252;
     pub const INOTIFY_INIT: u64 = 253;
     pub const INOTIFY_ADD_WATCH: u64 = 254;
     pub const INOTIFY_RM_WATCH: u64 = 255;
@@ -312,6 +320,41 @@ pub mod inotify {
     pub const ALL_EVENTS: u32 = 0x0000_0fff;
 }
 
+/// `ioprio_set(2)`/`ioprio_get(2)` selectors and priority encoding.
+///
+/// The 16-bit priority word packs a 3-bit class above a 13-bit data field.
+/// `NONE` and `IDLE` carry no levels; `RT` and `BE` use levels `0..=7`.
+pub mod ioprio {
+    pub const WHO_PROCESS: u32 = 1;
+    pub const WHO_PGRP: u32 = 2;
+    pub const WHO_USER: u32 = 3;
+
+    pub const CLASS_NONE: u32 = 0;
+    pub const CLASS_RT: u32 = 1;
+    pub const CLASS_BE: u32 = 2;
+    pub const CLASS_IDLE: u32 = 3;
+
+    pub const CLASS_SHIFT: u32 = 13;
+    pub const CLASS_MASK: u32 = 0x7;
+    pub const DATA_MASK: u32 = (1 << CLASS_SHIFT) - 1;
+    pub const NR_LEVELS: u32 = 8;
+
+    /// Build a priority word from a class and its data/level field.
+    pub const fn prio_value(class: u32, data: u32) -> u32 {
+        (class << CLASS_SHIFT) | (data & DATA_MASK)
+    }
+
+    /// Extract the priority class from `prio`.
+    pub const fn prio_class(prio: u32) -> u32 {
+        (prio >> CLASS_SHIFT) & CLASS_MASK
+    }
+
+    /// Extract the data/level field from `prio`.
+    pub const fn prio_data(prio: u32) -> u32 {
+        prio & DATA_MASK
+    }
+}
+
 /// `waitid(2)` selectors, options and `siginfo_t.si_code` values.
 pub mod waitid {
     pub const P_ALL: i32 = 0;
@@ -361,5 +404,32 @@ mod tests {
         assert_eq!(nr::FSPICK, 433);
         assert_eq!(nr::CLONE3, 435);
         assert_eq!(nr::MOUNT_SETATTR, 442);
+        assert_eq!(nr::IOPRIO_SET, 251);
+        assert_eq!(nr::IOPRIO_GET, 252);
+        assert_eq!(nr::RT_SIGTIMEDWAIT, 128);
+        assert_eq!(nr::SIGALTSTACK, 131);
+        assert_eq!(nr::SCHED_SETPARAM, 142);
+        assert_eq!(nr::SCHED_GETPARAM, 143);
+        assert_eq!(nr::SCHED_SETSCHEDULER, 144);
+        assert_eq!(nr::SCHED_GETSCHEDULER, 145);
+        assert_eq!(nr::SETTIMEOFDAY, 164);
+        assert_eq!(nr::KCMP, 312);
+    }
+
+    #[test]
+    fn ioprio_encoding_matches_linux() {
+        use super::ioprio;
+        assert_eq!(ioprio::WHO_PROCESS, 1);
+        assert_eq!(ioprio::WHO_PGRP, 2);
+        assert_eq!(ioprio::WHO_USER, 3);
+        assert_eq!(ioprio::CLASS_NONE, 0);
+        assert_eq!(ioprio::CLASS_RT, 1);
+        assert_eq!(ioprio::CLASS_BE, 2);
+        assert_eq!(ioprio::CLASS_IDLE, 3);
+        assert_eq!(ioprio::prio_value(ioprio::CLASS_BE, 4), 0x4004);
+        assert_eq!(ioprio::prio_value(ioprio::CLASS_IDLE, 0), 0x6000);
+        assert_eq!(ioprio::prio_class(0x4004), ioprio::CLASS_BE);
+        assert_eq!(ioprio::prio_data(0x4004), 4);
+        assert_eq!(ioprio::DATA_MASK, 0x1fff);
     }
 }

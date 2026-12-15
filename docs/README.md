@@ -41,7 +41,7 @@ la frontera pública y sus reglas; `tecnica.md` define el contrato en detalle;
 | [`tecnica.md`](tecnica.md) | Decisiones de diseño, layouts canónicos, niveles L0-L4, reparto de tests y próximos pasos. | Para entender por qué un tipo es así o qué garantiza un layout. | Implementador y reviewer. | §3 Decisiones, §4 Interfaz, §5 Niveles, §6 Testing |
 | [`estructura.md`](estructura.md) | Árbol de `src/`, responsabilidad por archivo, mapa de módulos, dónde añadir código y qué no debe entrar. | Antes de crear un tipo, mover un módulo o revisar límites de dependencia. | Implementador e integrador. | §2 Responsabilidad, §4 Dónde añadir, §6 Qué no entra, §7 Límites |
 
-No hay carpeta `tests/`, `benches/` ni `examples/` en este repo. Los 39 tests
+No hay carpeta `tests/`, `benches/` ni `examples/` en este repo. Los 40 tests
 de host viven en `#[cfg(test)] mod tests` dentro de cada módulo de `src/`.
 
 ## Mapa orientado a tareas
@@ -77,11 +77,13 @@ de host viven en `#[cfg(test)] mod tests` dentro de cada módulo de `src/`.
 | `socket` | [`../src/socket.rs`](../src/socket.rs) | Estructuras de control de sockets (`SCM_CREDENTIALS` y `SCM_RIGHTS`). | `Ucred` (12 bytes), `CmsgHdr` (16 bytes) | 1 |
 | `statfs` | [`../src/statfs.rs`](../src/statfs.rs) | Magias y flags de `statfs`. | constantes `*_MAGIC`, `StatfsFlags` | 2 |
 | `structs` | [`../src/structs.rs`](../src/structs.rs) | Estructuras `repr(C)` que cruzan la syscall. | `Timespec`, `Timeval`, `Stat`, `UtsName`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrNl`, `SockaddrUn`, `Rlimit`, `Statx`, `CloneArgs`, `LinuxDirent`, `LinuxDirent64`, `EpollEvent`; reexporta `Ucred`/`CmsgHdr` | 17 |
-| `syscall` | [`../src/syscall.rs`](../src/syscall.rs) | Números de syscall x86_64. | `MAX_NR`, módulo `nr` | 1 |
+| `syscall` | [`../src/syscall.rs`](../src/syscall.rs) | Números de syscall x86_64 y codificación de `ioprio` (`WHO_*`, `CLASS_*`, `prio_value`/`prio_class`/`prio_data`). | `MAX_NR`, módulo `nr`, módulo `ioprio` (`IOPRIO_SET=251`, `IOPRIO_GET=252`) y módulo `inotify` | 2 |
 | `time` | [`../src/time.rs`](../src/time.rs) | Relojes y helpers de tiempo. | `CLOCK_*`, `NSEC_PER_SEC`, `USEC_PER_SEC`, `Timespec::{new, from_nanos, as_nanos}`, `Timeval::from_micros` | 1 |
 
-Total: 39 tests de host. La tabla no repite el detalle de cada campo; para eso
-está `tecnica.md` §3-§5 y el propio código.
+Total: 40 tests de host. La tabla no repite el detalle de cada campo; para eso
+está `tecnica.md` §3-§5 y el propio código. El módulo `ioprio` codifica el word
+de 16 bits (`class << 13 | data`) con clases `NONE`/`RT`/`BE`/`IDLE` y niveles
+`0..=7`; `inotify` expone las máscaras/flag Linux usadas por el kernel.
 
 ## Superficie pública y contratos estables
 
@@ -129,7 +131,7 @@ layouts comprobables sin `unsafe`.
 
 | Tipo | Qué cubre | Comando |
 |---|---|---|
-| Host (39) | Valores de `errno`, transparencia de newtypes, unión de flags, señales, tamaños/alineaciones/offsets, números de syscall y helpers de tiempo. | `cargo test -p kernel-abi --offline` |
+| Host (40) | Valores de `errno`, transparencia de newtypes, unión de flags, señales, tamaños/alineaciones/offsets, números de syscall, codificación `ioprio` y helpers de tiempo. | `cargo test -p kernel-abi --offline` |
 | Compilación bare-metal | Que el crate compila para el target del kernel sin `std`. | `cargo check -p kernel-abi --target x86_64-unknown-none --offline` |
 | Lint | Ausencia de avisos en el crate y sus tests. | `cargo clippy -p kernel-abi --all-targets --offline -- -D warnings` |
 | Integración externa | Comportamiento observable de syscalls y layouts a través del kernel y userland. | Smokes de `kernel-tests` |
@@ -152,9 +154,10 @@ el síntoma aparece primero en esos smokes, no en los tests de host.
 ## Límites, deuda y próximos pasos
 
 - El contrato es inicial y cubre lo que usan L0-L3. Faltan `Rusage`, `SigAction`,
-  `SigSet`, `Itimerval`, flags de `openat2`/`seccomp`/`inotify` y la revisión de
+  `SigSet`, `Itimerval`, flags de `openat2`/`seccomp` y la revisión de
   `EpollFlags`/`FutexFlags` al implementar cada syscall; la API nueva de montaje
-  ya tiene sus constantes en el módulo `mount`.
+  ya tiene sus constantes en el módulo `mount`, y `syscall::ioprio`/`inotify`
+  cubren el encoding de prioridad y las máscaras de inotify.
 - `from_i32()` no es exhaustivo: si se añade un `Errno` que deba reconstruirse
   desde un entero, hay que ampliar la conversión y su test.
 - La conformidad automática contra headers de Linux sigue pendiente; hoy se usan

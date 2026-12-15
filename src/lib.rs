@@ -15,6 +15,7 @@ pub mod caps;
 pub mod errno;
 pub mod flags;
 pub mod mount;
+pub mod seccomp;
 pub mod signal;
 pub mod socket;
 pub mod statfs;

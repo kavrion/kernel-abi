@@ -16,7 +16,7 @@ cambia mal, los binarios Arch dejan de funcionar.
 | `signal` | `Signal`, números de señal, flags de `sigaction` y modos de `sigprocmask` |
 | `socket` | `Ucred` (12 bytes) y `CmsgHdr` (16 bytes) de `SCM_CREDENTIALS`; payload `int[]` de `SCM_RIGHTS` |
 | `structs` | `Timespec`, `Timeval`, `Stat`, `UtsName`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrNl`, `SockaddrUn`, `Rlimit`, `StatxTimestamp`, `Statx`, `CloneArgs`, `LinuxDirent`, `LinuxDirent64`, `EpollEvent`; reexporta `Ucred`/`CmsgHdr` |
-| `syscall` | números x86_64 (`nr::*`) y `MAX_NR` |
+| `syscall` | números x86_64 (`nr::*`, incluidos `IOPRIO_SET=251`/`IOPRIO_GET=252`), `MAX_NR`, encoding de prioridad (`ioprio::WHO_*`/`CLASS_*`/`prio_value`/`prio_class`/`prio_data`) y máscaras/flags de `inotify` |
 | `time` | `CLOCK_*`, helpers de `Timespec` y `Timeval` |
 
 ## Reglas

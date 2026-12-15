@@ -1,7 +1,7 @@
 # kernel-abi — documentación técnica
 
-**Versión:** 0.3 · **Fecha:** 2026-12-14 · **Estado:** contrato ABI inicial;
-39 tests de host
+**Versión:** 0.4 · **Fecha:** 2026-12-15 · **Estado:** contrato ABI inicial;
+40 tests de host
 
 ## 1. Propósito
 
@@ -42,7 +42,12 @@ cambio incompatible aquí rompe binarios Arch.
    `SET_BINARY=2`, `SET_PATH=3`, `SET_PATH_EMPTY=4`, `SET_FD=5`,
    `CMD_CREATE=6`, `CMD_RECONFIGURE=7` y `CMD_CREATE_EXCL=8`.
 4. **Números de syscall** en `syscall::nr`; el kernel devuelve `-ENOSYS` para
-   los no listados.
+   los no listados. `IOPRIO_SET=251` e `IOPRIO_GET=252` acompañan al módulo
+   `syscall::ioprio`, que codifica el word Linux `class << 13 | data`
+   (`CLASS_NONE`/`RT`/`BE`/`IDLE`, `NR_LEVELS=8`, `DATA_MASK=0x1fff`) con
+   `prio_value`/`prio_class`/`prio_data`; `syscall::inotify` expone las
+   máscaras y flags (`ONESHOT`, `EXCL_UNLINK`, `MASK_ADD`/`MASK_CREATE`,
+   `ONLYDIR`, `DONT_FOLLOW`, `Q_OVERFLOW`, etc.).
 6. **Sin `unsafe`**: este crate no toca memoria; solo describe el contrato.
 
 ## 4. Interfaz pública
@@ -74,10 +79,11 @@ pub mod syscall { pub mod nr { pub const READ: u64 = 0; /* ... */ } }
 
 ## 6. Testing
 
-- `cargo test -p kernel-abi --offline` en host: 39 tests.
+- `cargo test -p kernel-abi --offline` en host: 40 tests.
 - Tests de `size_of`, `align_of`, `offset_of`.
 - Reparto actual: `caps` 3, `errno` 2, `types` 2, `flags` 4, `mount` 4,
-  `signal` 2, `statfs` 2, `socket` 1, `structs` 17, `syscall` 1, `time` 1.
+  `signal` 2, `statfs` 2, `socket` 1, `structs` 17, `syscall` 2 (números
+  comunes y encoding `ioprio`), `time` 1.
 - En CI futuro: comparación con `statx`/`utsname` de Linux mediante un helper C
   o valores canónicos.
 
