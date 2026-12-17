@@ -14,16 +14,23 @@ kernel-abi/
 ├── rust-toolchain.toml
 ├── docs/
 │   ├── README.md
+│   ├── contrato.md
+│   ├── estado.md
+│   ├── estructura.md
+│   ├── licencia.md
 │   ├── tecnica.md
-│   └── estructura.md
+│   └── uso.md
 └── src/
     ├── lib.rs
+    ├── caps.rs
     ├── errno.rs
     ├── types.rs
     ├── flags.rs
     ├── mount.rs
+    ├── seccomp.rs
     ├── signal.rs
     ├── socket.rs
+    ├── statfs.rs
     ├── structs.rs
     ├── syscall.rs
     └── time.rs
@@ -35,34 +42,40 @@ No hay carpeta `tests/`: los tests de host viven dentro de cada módulo.
 
 | Archivo | Líneas | Responsabilidad | API principal |
 |---|---:|---|---|
-| `lib.rs` | 26 | Declara módulos y re-exporta los tipos base. | `Errno`, `Result`, `CloneArgs`, `Pid`, `Uid`, `Gid`, `Mode`, `Ino`, `Off`, `Size`, `SyscallResult`. |
+| `lib.rs` | 29 | Declara módulos y re-exporta los tipos base. | `Errno`, `Result`, `CloneArgs`, `Pid`, `Uid`, `Gid`, `Mode`, `Ino`, `Off`, `Size`, `SyscallResult`. |
+| `caps.rs` | 157 | ABI de capabilities (`capget`/`capset`) y versiones. | `CAP_LAST_CAP`, `CAP_*`, `LINUX_CAPABILITY_VERSION_3`, `CapUserHeader`, `CapUserData`. |
 | `errno.rs` | 223 | Números de error Linux x86_64 y conversiones. | `Errno` (`repr(i32)`), `Result`, `as_i32`, `as_i64`, `from_i32`. |
 | `types.rs` | 92 | Newtypes escalares y constantes de argumentos. | `Pid`, `Uid`, `Gid`, `Mode`, `Dev`, `Ino`, `Off`, `Size`, `ClockId`, `SyscallResult`; módulos `at`, `seek`, `wait`, `rename`; `STD*_FILENO`. |
-| `flags.rs` | 275 | Flags de syscall como structs `repr(transparent)`. | `OpenFlags`, `AccessMode`, `MapFlags`, `ProtFlags`, `CloneFlags`, `StatxMask`, `EpollFlags`, `FutexFlags`. |
-| `mount.rs` | 118 | Constantes de la API nueva de montaje Linux. | `FSOPEN_CLOEXEC`, `FSMOUNT_CLOEXEC`, `MOVE_MOUNT_*`, `MOUNT_ATTR_*`, `fsconfig::{SET_*, CMD_*}`. |
-| `signal.rs` | 87 | Números de señal y flags de `sigaction`/`sigprocmask`. | `Signal`, constantes `SIG*`, módulos `action` y `sig`. |
+| `flags.rs` | 283 | Flags de syscall como structs `repr(transparent)`. | `OpenFlags`, `AccessMode`, `MapFlags`, `ProtFlags`, `CloneFlags` (`NEWUTS`/`NEWIPC`/`NEWTIME` Linux), `StatxMask`, `EpollFlags`, `FutexFlags`, `xattr::*`/`XATTR_*`. |
+| `mount.rs` | 153 | Constantes y `struct mount_attr` de la API nueva de montaje Linux. | `FSOPEN_CLOEXEC`, `FSMOUNT_CLOEXEC`, `OPEN_TREE_*`, `AT_RECURSIVE`/`AT_SYMLINK_NOFOLLOW`/`AT_EMPTY_PATH`, `MountAttr`, `MOVE_MOUNT_*`, `MOUNT_ATTR_*`, `fsconfig::{SET_*, CMD_*}`. |
+| `seccomp.rs` | 132 | ABI de `seccomp(2)`: constantes, `sock_filter`/`sock_fprog` y `seccomp_data`. | `AUDIT_ARCH_X86_64`, `SECCOMP_*`, `SockFilter`, `SockFprog`, `SeccompData`. |
+| `signal.rs` | 91 | Números de señal y flags de `sigaction`/`sigprocmask`/`signalfd`. | `Signal`, constantes `SIG*`, módulos `action`, `sig` y `sfd`, `SI_*`. |
 | `socket.rs` | 43 | Estructuras de control de sockets (`SCM_CREDENTIALS` y `SCM_RIGHTS`). | `Ucred` (12 bytes), `CmsgHdr` (16 bytes). |
-| `structs.rs` | 585 | Estructuras `repr(C)` que cruzan la syscall. | `Timespec`, `Timeval`, `Stat`, `UtsName`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrNl`, `SockaddrUn`, `Rlimit`, `StatxTimestamp`, `Statx`, `CloneArgs`, `EpollEvent`, `LinuxDirent`, `LinuxDirent64`; reexporta `Ucred`/`CmsgHdr`. |
-| `syscall.rs` | 421 | Números de syscall x86_64, `MAX_NR`, encoding `ioprio` y módulo `inotify`. | `MAX_NR`, módulo `nr`, módulo `ioprio`, módulo `inotify`. |
-| `time.rs` | 71 | Constantes de reloj y helpers de tiempo. | `CLOCK_*`, `NSEC_PER_SEC`, `USEC_PER_SEC`, `Timespec::{new,from_nanos,as_nanos}`, `Timeval::from_micros`. |
+| `statfs.rs` | 91 | Magias de filesystem y bits de `f_flags`. | `*_MAGIC`, módulo `st` (`RDONLY`, `NOSUID`, `NODEV`, `NOEXEC`, `RELATIME`, `VALID`, ...). |
+| `structs.rs` | 617 | Estructuras `repr(C)` que cruzan la syscall. | `Timespec`, `Timeval`, `Stat`, `UtsName`, `OpenHow`, `XattrArgs`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `Itimerspec`, `SignalfdSiginfo`, `Fsid`, `Statfs`, `SockaddrIn`, `SockaddrNl`, `SockaddrUn`, `Rlimit`, `StatxTimestamp`, `Statx`, `CloneArgs`, `EpollEvent`, `LinuxDirent`, `LinuxDirent64`; reexporta `Ucred`/`CmsgHdr`. |
+| `syscall.rs` | 458 | Números de syscall x86_64, `MAX_NR=466`, encoding `ioprio`, módulos `inotify`, `ioprio` y `waitid`. | `MAX_NR`, módulo `nr` (incluye `GETRUSAGE=98`, `SETHOSTNAME=170`, `SETDOMAINNAME=171`, `OPENAT2=437`, `NAME_TO_HANDLE_AT`, `BPF`, `COPY_FILE_RANGE`, `SETXATTRAT` 463-466), módulos `ioprio`, `inotify` y `waitid`. |
+| `time.rs` | 71 | Constantes de reloj y helpers de tiempo. | `CLOCK_*`, `NSEC_PER_SEC`, `USEC_PER_SEC`, `tfd::*`, `Timespec::{new,from_nanos,as_nanos}`, `Timeval::from_micros`. |
 
 ## 3. Mapa de módulos
 
 ```text
 lib
+├── caps
 ├── errno
 ├── types ──────> errno::Result
 ├── flags
 ├── mount
+├── seccomp
 ├── signal
 ├── socket
-├── structs
+├── statfs
+├── structs ──────> socket (Ucred, CmsgHdr)
 ├── syscall
 └── time ───────> structs (Timespec, Timeval)
 ```
 
 El resto de módulos son independientes entre sí. No hay dependencias externas
-ni ciclos. `structs` no depende de ningún otro módulo del crate; `time`
+ni ciclos. `structs` re-exporta `Ucred`/`CmsgHdr` de `socket`; `time`
 re-exporta y extiende los tipos de tiempo de `structs`.
 
 ## 4. Dónde añadir código
@@ -124,14 +137,15 @@ los valores de `include/uapi/linux/mount.h`.
 | `errno` | 2 | Valores Linux y conversión `from_i32`. |
 | `types` | 2 | Transparencia de newtypes y constantes `AT_*`. |
 | `flags` | 4 | Unión/intersección, `CloneFlags`, `StatxMask` y constantes de xattr. |
-| `mount` | 4 | Flags de descriptores, comandos `fsconfig`, flags de `move_mount` y atributos de montaje Linux. |
+| `mount` | 5 | Flags de descriptores, comandos `fsconfig`, flags de `move_mount`, atributos de montaje Linux y layout de `MountAttr`. |
+| `seccomp` | 2 | Constantes `SECCOMP_*`, `SockFilter`/`SockFprog` y layout de `SeccompData`. |
 | `signal` | 2 | Señales comunes y flags de `signalfd`. |
 | `statfs` | 2 | Magias de filesystem y bits de flags. |
 | `socket` | 1 | Layout de `Ucred` (12 bytes) y `CmsgHdr` (16 bytes) usados por `SCM_CREDENTIALS`; `SCM_RIGHTS` lleva un array nativo de `int` tras el `cmsghdr`. |
-| `structs` | 17 | Tamaños, alineaciones y offsets de todos los structs, incluidos `SockaddrNl` y `CloneArgs` VER0/VER1/VER2. |
+| `structs` | 18 | Tamaños, alineaciones y offsets de todos los structs, incluidos `SockaddrNl`, `OpenHow`, `XattrArgs`, `Itimerspec`, `SignalfdSiginfo`, `Statfs` y `CloneArgs` VER0/VER1/VER2. |
 | `syscall` | 2 | Números de syscall comunes y encoding `ioprio`. |
 | `time` | 1 | `Timespec::from_nanos` y `as_nanos`. |
-| **Total** | **40** | |
+| **Total** | **44** | |
 
 Comandos:
 
@@ -166,6 +180,8 @@ kernel-abi -> (nada)
   `Cargo.toml`.
 - Sin dependencias circulares; el grafo de `Cargo.toml` manda.
 - Límite blando: 600 líneas por archivo; duro: 800 (estándar 19 §2.1). El
-  máximo actual es `structs.rs` con 585 líneas y `socket.rs` con 43, dentro de
-  límite. Si `structs.rs` crece, divide por dominio (`structs/fs.rs`,
-  `structs/time.rs`, `structs/ipc.rs`, `tests.rs`) antes de superar 600.
+  máximo actual es `structs.rs` con 617 líneas: supera el límite blando pero
+  sigue por debajo del duro; conviene dividirlo por dominio (`structs/fs.rs`,
+  `structs/time.rs`, `structs/ipc.rs`, `tests.rs`) antes de que crezca más.
+  `mount.rs` (153), `caps.rs` (157), `seccomp.rs` (132) y `statfs.rs` (91)
+  quedan dentro de límite.

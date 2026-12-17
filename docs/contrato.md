@@ -9,15 +9,18 @@ cambia mal, los binarios Arch dejan de funcionar.
 
 | Módulo | Qué define |
 |---|---|
+| `caps` | `CAP_LAST_CAP=40`, `CAP_*` (0..=40), `LINUX_CAPABILITY_VERSION_3`, `CapUserHeader` (8 bytes) y `CapUserData` (12 bytes) |
 | `errno` | `Errno` (`repr(i32)`), `Result` y conversiones `as_i32`/`as_i64`/`from_i32` |
 | `types` | `Pid`, `Uid`, `Gid`, `Mode`, `Dev`, `Ino`, `Off`, `Size`, `ClockId`, `SyscallResult`; constantes `AT_*`, `SEEK_*`, `W*`, `RENAME_*`, `STD*_FILENO` |
-| `flags` | `OpenFlags`, `MapFlags`, `ProtFlags`, `CloneFlags`, `EpollFlags`, `FutexFlags`, `StatxMask`, `AccessMode` |
-| `mount` | Constantes de la API nueva de montaje: `FSOPEN_CLOEXEC`, `FSMOUNT_CLOEXEC`, `MOVE_MOUNT_*`, `MOUNT_ATTR_*` y `fsconfig::*` |
-| `signal` | `Signal`, números de señal, flags de `sigaction` y modos de `sigprocmask` |
+| `flags` | `OpenFlags`, `MapFlags`, `ProtFlags`, `CloneFlags`, `EpollFlags`, `FutexFlags`, `StatxMask`, `AccessMode`; módulo `xattr` y `XATTR_*` |
+| `mount` | Constantes y `struct mount_attr` de la API nueva de montaje: `FSOPEN_CLOEXEC`, `FSMOUNT_CLOEXEC`, `OPEN_TREE_*`, `AT_RECURSIVE`/`AT_SYMLINK_NOFOLLOW`/`AT_EMPTY_PATH`, `MountAttr`, `MOVE_MOUNT_*`, `MOUNT_ATTR_*` y `fsconfig::*` |
+| `seccomp` | `AUDIT_ARCH_X86_64`, `SECCOMP_*`, `SockFilter`, `SockFprog` y `SeccompData` |
+| `signal` | `Signal`, números de señal, flags de `sigaction`, modos de `sigprocmask`, `sfd::*` y `SI_*` |
 | `socket` | `Ucred` (12 bytes) y `CmsgHdr` (16 bytes) de `SCM_CREDENTIALS`; payload `int[]` de `SCM_RIGHTS` |
-| `structs` | `Timespec`, `Timeval`, `Stat`, `UtsName`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrNl`, `SockaddrUn`, `Rlimit`, `StatxTimestamp`, `Statx`, `CloneArgs`, `LinuxDirent`, `LinuxDirent64`, `EpollEvent`; reexporta `Ucred`/`CmsgHdr` |
-| `syscall` | números x86_64 (`nr::*`, incluidos `IOPRIO_SET=251`/`IOPRIO_GET=252`), `MAX_NR`, encoding de prioridad (`ioprio::WHO_*`/`CLASS_*`/`prio_value`/`prio_class`/`prio_data`) y máscaras/flags de `inotify` |
-| `time` | `CLOCK_*`, helpers de `Timespec` y `Timeval` |
+| `statfs` | Magias `*_MAGIC` y bits de `f_flags` en el módulo `st` |
+| `structs` | `Timespec`, `Timeval`, `Stat`, `UtsName`, `OpenHow`, `XattrArgs`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `Itimerspec`, `SignalfdSiginfo`, `Fsid`, `Statfs`, `SockaddrIn`, `SockaddrNl`, `SockaddrUn`, `Rlimit`, `StatxTimestamp`, `Statx`, `CloneArgs`, `LinuxDirent`, `LinuxDirent64`, `EpollEvent`; reexporta `Ucred`/`CmsgHdr` |
+| `syscall` | números x86_64 (`nr::*`, incluidos `GETRUSAGE=98`, `SETHOSTNAME=170`, `SETDOMAINNAME=171`, `IOPRIO_SET=251`/`IOPRIO_GET=252`, `OPEN_TREE=428`..`FSPICK=433`, `OPENAT2=437`, `MOUNT_SETATTR=442`), `MAX_NR=466`, encoding de prioridad (`ioprio::WHO_*`/`CLASS_*`/`prio_value`/`prio_class`/`prio_data`), máscaras/flags de `inotify` y `waitid` |
+| `time` | `CLOCK_*`, `tfd::*`, helpers de `Timespec` y `Timeval` |
 
 ## Reglas
 

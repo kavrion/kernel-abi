@@ -1,7 +1,7 @@
 # kernel-abi — documentación técnica
 
-**Versión:** 0.4 · **Fecha:** 2026-12-15 · **Estado:** contrato ABI inicial;
-40 tests de host
+**Versión:** 0.5 · **Fecha:** 2026-12-17 · **Estado:** contrato ABI inicial;
+44 tests de host
 
 ## 1. Propósito
 
@@ -25,30 +25,56 @@ cambio incompatible aquí rompe binarios Arch.
 2. **Flags como structs** (`repr(transparent)`) con constantes asociadas, no
    enteros sueltos. Evita `O_RDONLY | PROT_WRITE` accidental.
 3. **Structs `repr(C)`** y tests de tamaño/alineación. `Stat` es el layout
-   Linux x86_64 de 144 bytes; `Termios` es el de 60 bytes (`c_cc` en 17,
-   `c_ispeed`/`c_ospeed` en 52/56), `WinSize` el de 8 bytes, `Statx` el de
-   256 bytes (`stx_mnt_id` en 0x90, `__spare` en 0x98) y `CloneArgs` el
-   `struct clone_args` de 88 bytes con las versiones de 64 (`SIZE_VER0`), 80
-   (`SIZE_VER1`) y 88 (`SIZE_VER2`). `LinuxDirent` y `LinuxDirent64` describen
-   las cabeceras de 18 y 19 bytes de `getdents` y `getdents64`.
+   Linux x86_64 de 144 bytes; `Termios` es el kernel ABI de 36 bytes (`c_cc`
+   en 17; las velocidades viven en `termios2`, no modelado), `WinSize` el de
+   8 bytes, `Statx` el de 256 bytes (`stx_mnt_id` en 0x90, `__spare` en 0x98)
+   y `CloneArgs` el `struct clone_args` de 88 bytes con las versiones de 64
+   (`SIZE_VER0`), 80 (`SIZE_VER1`) y 88 (`SIZE_VER2`). `LinuxDirent` y
+   `LinuxDirent64` describen las cabeceras de 18 y 19 bytes de `getdents` y
+   `getdents64`. `OpenHow` (24 bytes: `flags`/`mode`/`resolve` en 0/8/16) modela
+   `openat2` y `XattrArgs` (16 bytes: `value`/`size`/`flags` en 0/8/12) la
+   familia `*xattrat`. También están `Itimerspec` (32 bytes),
+   `SignalfdSiginfo` (128 bytes), `Fsid` (8 bytes) y `Statfs` (120 bytes), más
+   `UtsName` (390 bytes) y `Rlimit`.
    `SockaddrNl` ocupa 12 bytes (familia 0, pad 2, pid 4, groups 8); en
    `socket.rs`, `Ucred` ocupa 12 bytes (`pid`/`uid`/`gid` en 0/4/8) y `CmsgHdr`
    16 bytes (`cmsg_len` en 0, `cmsg_level` en 8, `cmsg_type` en 12).
-5. **API nueva de montaje** en el módulo `mount`: `FSOPEN_CLOEXEC` y
-   `FSMOUNT_CLOEXEC` valen 1; `MOVE_MOUNT_F_EMPTY_PATH = 4` y
-   `MOVE_MOUNT_T_EMPTY_PATH = 0x40`; `MOUNT_ATTR_RDONLY/NOSUID/NODEV/NOEXEC`
+4. **API nueva de montaje** en el módulo `mount`: `FSOPEN_CLOEXEC` y
+   `FSMOUNT_CLOEXEC` valen 1; `OPEN_TREE_CLONE = 1`, `OPEN_TREE_CLOEXEC =
+   0o2000000`, `AT_RECURSIVE = 0x8000`, `AT_SYMLINK_NOFOLLOW = 0x100` y
+   `AT_EMPTY_PATH = 0x1000`; `MOVE_MOUNT_F_EMPTY_PATH = 4`,
+   `MOVE_MOUNT_T_EMPTY_PATH = 0x40`, `MOVE_MOUNT_SET_GROUP = 0x100` y
+   `MOVE_MOUNT_BENEATH = 0x200`; `MOUNT_ATTR_RDONLY/NOSUID/NODEV/NOEXEC`
    valen 1/2/4/8 y los bits de atime son distintos de los `MS_*` clásicos.
-   `fsconfig` sigue el enum Linux: `SET_FLAG=0`, `SET_STRING=1`,
-   `SET_BINARY=2`, `SET_PATH=3`, `SET_PATH_EMPTY=4`, `SET_FD=5`,
-   `CMD_CREATE=6`, `CMD_RECONFIGURE=7` y `CMD_CREATE_EXCL=8`.
-4. **Números de syscall** en `syscall::nr`; el kernel devuelve `-ENOSYS` para
+   `MountAttr` replica `struct mount_attr` (32 bytes: `attr_set`/`attr_clr`/
+   `propagation`/`userns_fd` en 0/8/16/24). `fsconfig` sigue el enum Linux:
+   `SET_FLAG=0`, `SET_STRING=1`, `SET_BINARY=2`, `SET_PATH=3`,
+   `SET_PATH_EMPTY=4`, `SET_FD=5`, `CMD_CREATE=6`, `CMD_RECONFIGURE=7` y
+   `CMD_CREATE_EXCL=8`.
+5. **Números de syscall** en `syscall::nr`; el kernel devuelve `-ENOSYS` para
    los no listados. `IOPRIO_SET=251` e `IOPRIO_GET=252` acompañan al módulo
    `syscall::ioprio`, que codifica el word Linux `class << 13 | data`
    (`CLASS_NONE`/`RT`/`BE`/`IDLE`, `NR_LEVELS=8`, `DATA_MASK=0x1fff`) con
-   `prio_value`/`prio_class`/`prio_data`; `syscall::inotify` expone las
-   máscaras y flags (`ONESHOT`, `EXCL_UNLINK`, `MASK_ADD`/`MASK_CREATE`,
-   `ONLYDIR`, `DONT_FOLLOW`, `Q_OVERFLOW`, etc.).
+   `prio_value`/`prio_class`/`prio_data`; `nr` incluye `GETRUSAGE=98`,
+   `SETHOSTNAME=170`, `SETDOMAINNAME=171`, `NAME_TO_HANDLE_AT=303`,
+   `OPEN_BY_HANDLE_AT=304`, `BPF=321`, `COPY_FILE_RANGE=326`, `OPEN_TREE=428`,
+   `MOVE_MOUNT=429`, `FSOPEN=430`, `FSCONFIG=431`, `FSMOUNT=432`, `FSPICK=433`,
+   `OPENAT2=437`, `MOUNT_SETATTR=442`, `SETXATTRAT=463`, `GETXATTRAT=464`,
+   `LISTXATTRAT=465` y `REMOVEXATTRAT=466` (`MAX_NR=466`). `CloneFlags`
+   corrige `NEWUTS=0x04000000`, `NEWIPC=0x08000000` y añade `NEWTIME=0x80`.
+   `syscall::inotify` expone las máscaras y flags (`ONESHOT`,
+   `EXCL_UNLINK`, `MASK_ADD`/`MASK_CREATE`, `ONLYDIR`, `DONT_FOLLOW`,
+   `Q_OVERFLOW`, etc.) y `syscall::waitid` los selectores, opciones y
+   `CLD_*`.
 6. **Sin `unsafe`**: este crate no toca memoria; solo describe el contrato.
+7. **Módulos de contrato base**: `caps` fija `CAP_LAST_CAP=40`,
+   `CAP_*` (0..=40), `LINUX_CAPABILITY_VERSION_3 = 0x2008_0522`,
+   `CapUserHeader` (8 bytes) y `CapUserData` (12 bytes); `statfs` fija las
+   magias (`TMPFS_MAGIC`, `PROC_SUPER_MAGIC`, `EXT4_SUPER_MAGIC`,
+   `SYSFS_MAGIC`, `V9FS_MAGIC`, `PIPEFS_MAGIC`, `SOCKFS_MAGIC`,
+   `ANON_INODE_FS_MAGIC`, ...) y el módulo `st` con los bits de `f_flags`;
+   `seccomp` modela `seccomp(2)` con `AUDIT_ARCH_X86_64`, `SECCOMP_*`,
+   `SockFilter` (8 bytes), `SockFprog` (16 bytes) y `SeccompData` (64 bytes).
 
 ## 4. Interfaz pública
 
@@ -79,21 +105,27 @@ pub mod syscall { pub mod nr { pub const READ: u64 = 0; /* ... */ } }
 
 ## 6. Testing
 
-- `cargo test -p kernel-abi --offline` en host: 40 tests.
+- `cargo test -p kernel-abi --offline` en host: 44 tests.
 - Tests de `size_of`, `align_of`, `offset_of`.
-- Reparto actual: `caps` 3, `errno` 2, `types` 2, `flags` 4, `mount` 4,
-  `signal` 2, `statfs` 2, `socket` 1, `structs` 17, `syscall` 2 (números
-  comunes y encoding `ioprio`), `time` 1.
+- Reparto actual: `caps` 3, `errno` 2, `types` 2, `flags` 4, `mount` 5,
+  `seccomp` 2, `signal` 2, `statfs` 2, `socket` 1, `structs` 18, `syscall` 2
+  (números comunes y encoding `ioprio`), `time` 1.
 - En CI futuro: comparación con `statx`/`utsname` de Linux mediante un helper C
   o valores canónicos.
 
 ## 7. Próximos pasos
 
 1. Añadir `Rusage`; `Statx` ya está completo a 256 bytes.
-2. Añadir `SigAction`, `SigSet` e `Itimerval`; `Rlimit` ya existe.
-3. Añadir flags de `openat2` (`RESOLVE_*`), `seccomp` e `inotify`; las
-   constantes de la API nueva de montaje ya están en `mount`, incluida la
-   tabla canónica de comandos de `fsconfig`; revisar `EpollFlags`/`FutexFlags`
-   al implementar cada syscall.
+2. Añadir `SigAction`, `SigSet` e `Itimerval`; `Rlimit` e `Itimerspec` ya
+   existen.
+3. Añadir flags `RESOLVE_*` de `openat2` en `flags.rs` (el número `OPENAT2`,
+   `OpenHow` y los números de la API de montaje ya están; el kernel acepta la
+   máscara `0x3f` y rechaza `BENEATH` e `IN_ROOT` simultáneos). Revisar
+   `EpollFlags`/`FutexFlags` al implementar cada syscall; `seccomp`, `inotify`,
+   `statfs` y `caps` ya tienen módulo.
 4. Generar un test de conformidad contra los headers de Linux.
 5. Versionar el crate (`kernel_abi_version`) expuesto en `/proc/version`.
+6. Pendientes del workspace que condicionan el contrato: identidad Kavrion sin
+   romper la ABI Linux, reducir el tiempo de arranque y garantizar la
+   instalación completa de `xinstall`; ping/ICMP sigue pendiente y LUKS/btrfs
+   real quedan fuera del MVP.

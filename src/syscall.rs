@@ -3,7 +3,7 @@
 //! Only the calls required by the target compatibility levels are listed
 //! explicitly; the kernel returns `-ENOSYS` for everything else.
 
-pub const MAX_NR: u64 = 465;
+pub const MAX_NR: u64 = 466;
 
 pub mod nr {
     pub const READ: u64 = 0;
@@ -247,6 +247,8 @@ pub mod nr {
     pub const PREADV: u64 = 295;
     pub const PWRITEV: u64 = 296;
     pub const RECVMMSG: u64 = 299;
+    pub const NAME_TO_HANDLE_AT: u64 = 303;
+    pub const OPEN_BY_HANDLE_AT: u64 = 304;
     pub const PRLIMIT64: u64 = 302;
     pub const SYNC_FS: u64 = 306;
     pub const SENDMMSG: u64 = 307;
@@ -256,7 +258,9 @@ pub mod nr {
     pub const SECCOMP: u64 = 317;
     pub const GETRANDOM: u64 = 318;
     pub const MEMFD_CREATE: u64 = 319;
+    pub const BPF: u64 = 321;
     pub const EXECVEAT: u64 = 322;
+    pub const COPY_FILE_RANGE: u64 = 326;
     pub const STATX: u64 = 332;
     pub const RSEQ: u64 = 334;
     pub const PIDFD_SEND_SIGNAL: u64 = 424;
@@ -288,6 +292,10 @@ pub mod nr {
     pub const STATMOUNT: u64 = 457;
     pub const LISTMOUNT: u64 = 458;
     pub const MSEAL: u64 = 462;
+    pub const SETXATTRAT: u64 = 463;
+    pub const GETXATTRAT: u64 = 464;
+    pub const LISTXATTRAT: u64 = 465;
+    pub const REMOVEXATTRAT: u64 = 466;
 }
 
 /// `inotify` event masks and control flags (Linux x86_64).
@@ -413,7 +421,22 @@ mod tests {
         assert_eq!(nr::SCHED_SETSCHEDULER, 144);
         assert_eq!(nr::SCHED_GETSCHEDULER, 145);
         assert_eq!(nr::SETTIMEOFDAY, 164);
+        assert_eq!(nr::SETHOSTNAME, 170);
+        assert_eq!(nr::SETDOMAINNAME, 171);
+        assert_eq!(nr::FADVISE64, 221);
+        assert_eq!(nr::ADD_KEY, 248);
+        assert_eq!(nr::NAME_TO_HANDLE_AT, 303);
+        assert_eq!(nr::OPEN_BY_HANDLE_AT, 304);
         assert_eq!(nr::KCMP, 312);
+        assert_eq!(nr::BPF, 321);
+        assert_eq!(nr::COPY_FILE_RANGE, 326);
+        assert_eq!(nr::RSEQ, 334);
+        assert_eq!(nr::OPENAT2, 437);
+        assert_eq!(nr::SETXATTRAT, 463);
+        assert_eq!(nr::GETXATTRAT, 464);
+        assert_eq!(nr::LISTXATTRAT, 465);
+        assert_eq!(nr::REMOVEXATTRAT, 466);
+        assert_eq!(super::MAX_NR, 466);
     }
 
     #[test]

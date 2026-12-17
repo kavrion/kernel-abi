@@ -129,14 +129,15 @@ flags!(
         PARENT = 0x00008000,
         THREAD = 0x00010000,
         NEWNS = 0x00020000,
-        NEWUTS = 0x00040000,
-        NEWIPC = 0x00080000,
+        NEWUTS = 0x04000000,
+        NEWIPC = 0x08000000,
         NEWUSER = 0x10000000,
         NEWPID = 0x20000000,
         NEWNET = 0x40000000,
         NEWCGROUP = 0x02000000,
         IO = 0x80000000,
         CLEAR_SIGHAND = 0x100000000,
+        NEWTIME = 0x00000080,
     ]
 );
 
@@ -251,7 +252,14 @@ mod tests {
     #[test]
     fn clone_constants() {
         assert_eq!(CloneFlags::VM.bits(), 0x100);
+        assert_eq!(CloneFlags::NEWNS.bits(), 0x0002_0000);
+        assert_eq!(CloneFlags::NEWCGROUP.bits(), 0x0200_0000);
+        assert_eq!(CloneFlags::NEWUTS.bits(), 0x0400_0000);
+        assert_eq!(CloneFlags::NEWIPC.bits(), 0x0800_0000);
+        assert_eq!(CloneFlags::NEWUSER.bits(), 0x1000_0000);
         assert_eq!(CloneFlags::NEWPID.bits(), 0x20000000);
+        assert_eq!(CloneFlags::NEWNET.bits(), 0x4000_0000);
+        assert_eq!(CloneFlags::NEWTIME.bits(), 0x0000_0080);
     }
 
     #[test]
