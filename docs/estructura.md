@@ -38,12 +38,12 @@ No hay carpeta `tests/`: los tests de host viven dentro de cada módulo.
 | `lib.rs` | 26 | Declara módulos y re-exporta los tipos base. | `Errno`, `Result`, `CloneArgs`, `Pid`, `Uid`, `Gid`, `Mode`, `Ino`, `Off`, `Size`, `SyscallResult`. |
 | `errno.rs` | 223 | Números de error Linux x86_64 y conversiones. | `Errno` (`repr(i32)`), `Result`, `as_i32`, `as_i64`, `from_i32`. |
 | `types.rs` | 92 | Newtypes escalares y constantes de argumentos. | `Pid`, `Uid`, `Gid`, `Mode`, `Dev`, `Ino`, `Off`, `Size`, `ClockId`, `SyscallResult`; módulos `at`, `seek`, `wait`, `rename`; `STD*_FILENO`. |
-| `flags.rs` | 275 | Flags de syscall como structs `repr(transparent)`. | `OpenFlags`, `AccessMode`, `MapFlags`, `ProtFlags`, `CloneFlags`, `StatxMask`, `EpollFlags`, `FutexFlags`. |
+| `flags.rs` | 281 | Flags de syscall como structs `repr(transparent)`. | `OpenFlags`, `AccessMode`, `MapFlags`, `ProtFlags`, `CloneFlags` (`NEWUTS`/`NEWIPC`/`NEWTIME` Linux), `StatxMask`, `EpollFlags`, `FutexFlags`. |
 | `mount.rs` | 118 | Constantes de la API nueva de montaje Linux. | `FSOPEN_CLOEXEC`, `FSMOUNT_CLOEXEC`, `MOVE_MOUNT_*`, `MOUNT_ATTR_*`, `fsconfig::{SET_*, CMD_*}`. |
 | `signal.rs` | 87 | Números de señal y flags de `sigaction`/`sigprocmask`. | `Signal`, constantes `SIG*`, módulos `action` y `sig`. |
 | `socket.rs` | 43 | Estructuras de control de sockets (`SCM_CREDENTIALS` y `SCM_RIGHTS`). | `Ucred` (12 bytes), `CmsgHdr` (16 bytes). |
-| `structs.rs` | 585 | Estructuras `repr(C)` que cruzan la syscall. | `Timespec`, `Timeval`, `Stat`, `UtsName`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrNl`, `SockaddrUn`, `Rlimit`, `StatxTimestamp`, `Statx`, `CloneArgs`, `EpollEvent`, `LinuxDirent`, `LinuxDirent64`; reexporta `Ucred`/`CmsgHdr`. |
-| `syscall.rs` | 421 | Números de syscall x86_64, `MAX_NR`, encoding `ioprio` y módulo `inotify`. | `MAX_NR`, módulo `nr`, módulo `ioprio`, módulo `inotify`. |
+| `structs.rs` | 583 | Estructuras `repr(C)` que cruzan la syscall. | `Timespec`, `Timeval`, `Stat`, `UtsName`, `OpenHow`, `XattrArgs`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `SockaddrIn`, `SockaddrNl`, `SockaddrUn`, `Rlimit`, `StatxTimestamp`, `Statx`, `CloneArgs`, `EpollEvent`, `LinuxDirent`, `LinuxDirent64`; reexporta `Ucred`/`CmsgHdr`. |
+| `syscall.rs` | 457 | Números de syscall x86_64, `MAX_NR=466`, encoding `ioprio` y módulo `inotify`. | `MAX_NR`, módulo `nr` (incluye `NAME_TO_HANDLE_AT`, `BPF`, `COPY_FILE_RANGE`, `SETXATTRAT` 463-466), módulo `ioprio`, módulo `inotify`. |
 | `time.rs` | 71 | Constantes de reloj y helpers de tiempo. | `CLOCK_*`, `NSEC_PER_SEC`, `USEC_PER_SEC`, `Timespec::{new,from_nanos,as_nanos}`, `Timeval::from_micros`. |
 
 ## 3. Mapa de módulos
@@ -128,10 +128,10 @@ los valores de `include/uapi/linux/mount.h`.
 | `signal` | 2 | Señales comunes y flags de `signalfd`. |
 | `statfs` | 2 | Magias de filesystem y bits de flags. |
 | `socket` | 1 | Layout de `Ucred` (12 bytes) y `CmsgHdr` (16 bytes) usados por `SCM_CREDENTIALS`; `SCM_RIGHTS` lleva un array nativo de `int` tras el `cmsghdr`. |
-| `structs` | 17 | Tamaños, alineaciones y offsets de todos los structs, incluidos `SockaddrNl` y `CloneArgs` VER0/VER1/VER2. |
+| `structs` | 18 | Tamaños, alineaciones y offsets de todos los structs, incluidos `SockaddrNl`, `OpenHow`, `XattrArgs` y `CloneArgs` VER0/VER1/VER2. |
 | `syscall` | 2 | Números de syscall comunes y encoding `ioprio`. |
 | `time` | 1 | `Timespec::from_nanos` y `as_nanos`. |
-| **Total** | **40** | |
+| **Total** | **44** | |
 
 Comandos:
 

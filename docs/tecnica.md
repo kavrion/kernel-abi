@@ -1,7 +1,7 @@
 # kernel-abi — documentación técnica
 
-**Versión:** 0.4 · **Fecha:** 2026-12-15 · **Estado:** contrato ABI inicial;
-40 tests de host
+**Versión:** 0.4 · **Fecha:** 2026-12-16 · **Estado:** contrato ABI inicial;
+44 tests de host
 
 ## 1. Propósito
 
@@ -31,6 +31,9 @@ cambio incompatible aquí rompe binarios Arch.
    `struct clone_args` de 88 bytes con las versiones de 64 (`SIZE_VER0`), 80
    (`SIZE_VER1`) y 88 (`SIZE_VER2`). `LinuxDirent` y `LinuxDirent64` describen
    las cabeceras de 18 y 19 bytes de `getdents` y `getdents64`.
+   `OpenHow` (24 bytes: `flags`/`mode`/`resolve` en 0/8/16) modela `openat2` y
+   `XattrArgs` (16 bytes: `value`/`size`/`flags` en 0/8/12) la familia
+   `*xattrat`.
    `SockaddrNl` ocupa 12 bytes (familia 0, pad 2, pid 4, groups 8); en
    `socket.rs`, `Ucred` ocupa 12 bytes (`pid`/`uid`/`gid` en 0/4/8) y `CmsgHdr`
    16 bytes (`cmsg_len` en 0, `cmsg_level` en 8, `cmsg_type` en 12).
@@ -45,7 +48,12 @@ cambio incompatible aquí rompe binarios Arch.
    los no listados. `IOPRIO_SET=251` e `IOPRIO_GET=252` acompañan al módulo
    `syscall::ioprio`, que codifica el word Linux `class << 13 | data`
    (`CLASS_NONE`/`RT`/`BE`/`IDLE`, `NR_LEVELS=8`, `DATA_MASK=0x1fff`) con
-   `prio_value`/`prio_class`/`prio_data`; `syscall::inotify` expone las
+   `prio_value`/`prio_class`/`prio_data`; `nr` añade
+   `NAME_TO_HANDLE_AT=303`, `OPEN_BY_HANDLE_AT=304`, `BPF=321`,
+   `COPY_FILE_RANGE=326`, `SETXATTRAT=463`, `GETXATTRAT=464`,
+   `LISTXATTRAT=465` y `REMOVEXATTRAT=466` (`MAX_NR=466`). `CloneFlags`
+   corrige `NEWUTS=0x04000000`, `NEWIPC=0x08000000` y añade `NEWTIME=0x80`.
+   `syscall::inotify` expone las
    máscaras y flags (`ONESHOT`, `EXCL_UNLINK`, `MASK_ADD`/`MASK_CREATE`,
    `ONLYDIR`, `DONT_FOLLOW`, `Q_OVERFLOW`, etc.).
 6. **Sin `unsafe`**: este crate no toca memoria; solo describe el contrato.
@@ -79,10 +87,10 @@ pub mod syscall { pub mod nr { pub const READ: u64 = 0; /* ... */ } }
 
 ## 6. Testing
 
-- `cargo test -p kernel-abi --offline` en host: 40 tests.
+- `cargo test -p kernel-abi --offline` en host: 44 tests.
 - Tests de `size_of`, `align_of`, `offset_of`.
 - Reparto actual: `caps` 3, `errno` 2, `types` 2, `flags` 4, `mount` 4,
-  `signal` 2, `statfs` 2, `socket` 1, `structs` 17, `syscall` 2 (números
+  `signal` 2, `statfs` 2, `socket` 1, `structs` 18, `syscall` 2 (números
   comunes y encoding `ioprio`), `time` 1.
 - En CI futuro: comparación con `statx`/`utsname` de Linux mediante un helper C
   o valores canónicos.
@@ -91,8 +99,9 @@ pub mod syscall { pub mod nr { pub const READ: u64 = 0; /* ... */ } }
 
 1. Añadir `Rusage`; `Statx` ya está completo a 256 bytes.
 2. Añadir `SigAction`, `SigSet` e `Itimerval`; `Rlimit` ya existe.
-3. Añadir flags de `openat2` (`RESOLVE_*`), `seccomp` e `inotify`; las
-   constantes de la API nueva de montaje ya están en `mount`, incluida la
+3. Añadir flags `RESOLVE_*` de `openat2` (el struct `OpenHow` y los números
+   ya están; el kernel hoy solo acepta `resolve == 0`), `seccomp` e `inotify`;
+   las constantes de la API nueva de montaje ya están en `mount`, incluida la
    tabla canónica de comandos de `fsconfig`; revisar `EpollFlags`/`FutexFlags`
    al implementar cada syscall.
 4. Generar un test de conformidad contra los headers de Linux.

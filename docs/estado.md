@@ -13,9 +13,13 @@ completo de 256 bytes: `stx_mnt_id` en 0x90 y `__spare[13]` hasta 0x100.
 (19 bytes, `d_type` en 18) documentan los dos formatos de `getdents`.
 `syscall::nr` cubre L0-L3; el resto se añade al implementar cada nivel. Los
 `AT_*` de `types` siguen los valores Linux (`AT_FDCWD = -100`,
-`AT_EMPTY_PATH = 0x1000`). La suite de host suma 40 tests (incluye el test de
-encoding `ioprio`: `WHO_*`, `CLASS_*`, `prio_value`/`prio_class`/`prio_data` y
-`DATA_MASK=0x1fff`). El módulo `mount` añade las constantes Linux de la API nueva de montaje (`fsopen`/`fsconfig`/`fsmount`/`move_mount` y `MOUNT_ATTR_*`). El módulo `socket` define `Ucred` (12 bytes: `pid` 0, `uid` 4, `gid` 8) y `CmsgHdr` (16 bytes: `cmsg_len` 0, `cmsg_level` 8, `cmsg_type` 12) para `SCM_CREDENTIALS`/`SCM_RIGHTS`; `SCM_RIGHTS` añade un array nativo de `int`; `SockaddrNl` (12 bytes) queda en `structs`.
+`AT_EMPTY_PATH = 0x1000`). `CloneFlags` fija `NEWUTS=0x04000000`,
+`NEWIPC=0x08000000` y `NEWTIME=0x80` según Linux; `structs` añade `OpenHow`
+(24 bytes) y `XattrArgs` (16 bytes), y `syscall::nr` incluye
+`NAME_TO_HANDLE_AT`, `OPEN_BY_HANDLE_AT`, `BPF`, `COPY_FILE_RANGE`,
+`SETXATTRAT` y los números 464-466 (`MAX_NR=466`). La suite de host suma 44
+tests (incluye el test de encoding `ioprio`, layouts de `open_how`/`xattr_args`
+y los números nuevos). El módulo `mount` añade las constantes Linux de la API nueva de montaje (`fsopen`/`fsconfig`/`fsmount`/`move_mount` y `MOUNT_ATTR_*`). El módulo `socket` define `Ucred` (12 bytes: `pid` 0, `uid` 4, `gid` 8) y `CmsgHdr` (16 bytes: `cmsg_len` 0, `cmsg_level` 8, `cmsg_type` 12) para `SCM_CREDENTIALS`/`SCM_RIGHTS`; `SCM_RIGHTS` añade un array nativo de `int`; `SockaddrNl` (12 bytes) queda en `structs`.
 
 ## Roadmap y pendientes
 

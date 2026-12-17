@@ -70,6 +70,24 @@ impl Default for UtsName {
     }
 }
 
+/// `struct open_how` for `openat2(2)` (24 bytes on x86_64).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct OpenHow {
+    pub flags: u64,
+    pub mode: u64,
+    pub resolve: u64,
+}
+
+/// `struct xattr_args` for the `*xattrat` family (16 bytes on x86_64).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct XattrArgs {
+    pub value: u64,
+    pub size: u32,
+    pub flags: u32,
+}
+
 /// `struct iovec` (16 bytes on x86_64).
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
@@ -380,6 +398,23 @@ mod tests {
     #[test]
     fn utsname_layout() {
         assert_eq!(core::mem::size_of::<UtsName>(), 390);
+    }
+
+    #[test]
+    fn open_how_and_xattr_args_layout() {
+        use core::mem::{align_of, offset_of, size_of};
+
+        assert_eq!(size_of::<OpenHow>(), 24);
+        assert_eq!(align_of::<OpenHow>(), 8);
+        assert_eq!(offset_of!(OpenHow, flags), 0);
+        assert_eq!(offset_of!(OpenHow, mode), 8);
+        assert_eq!(offset_of!(OpenHow, resolve), 16);
+
+        assert_eq!(size_of::<XattrArgs>(), 16);
+        assert_eq!(align_of::<XattrArgs>(), 8);
+        assert_eq!(offset_of!(XattrArgs, value), 0);
+        assert_eq!(offset_of!(XattrArgs, size), 8);
+        assert_eq!(offset_of!(XattrArgs, flags), 12);
     }
 
     #[test]
