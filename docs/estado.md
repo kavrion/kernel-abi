@@ -21,8 +21,13 @@ nivel. Los `AT_*` de `types` siguen los valores Linux (`AT_FDCWD = -100`,
 `OPEN_BY_HANDLE_AT`, `BPF`, `COPY_FILE_RANGE`, `OPEN_TREE=428`,
 `MOVE_MOUNT=429`, `FSOPEN=430`, `FSCONFIG=431`, `FSMOUNT=432`, `FSPICK=433`,
 `OPENAT2=437`, `MOUNT_SETATTR=442`, `SETXATTRAT=463` y los números 464-466
-(`MAX_NR=466`). La suite de host suma 44 tests (incluye encoding `ioprio`,
-layouts de `open_how`/`xattr_args`/`MountAttr` y los números nuevos). El módulo
+(`MAX_NR=466`). El módulo `identity` fija la identidad del kernel
+(`SYSNAME="Linux"`, `PRODUCT="Kavrion"`, `PRODUCT_VERSION="0.1.0"`,
+`RELEASE="0.1.0-kavrion"`, `VERSION="#1 Kavrion 0.1.0"`, `MACHINE="x86_64"`,
+`VERSION_LINE="Linux version 0.1.0-kavrion (Kavrion) #1 Kavrion 0.1.0"`,
+`OS_RELEASE=RELEASE` y `VERSION_SYSCTL=VERSION`). La suite de host suma 45
+tests (incluye identidad, encoding `ioprio`, layouts de
+`open_how`/`xattr_args`/`MountAttr` y los números nuevos). El módulo
 `mount` añade las constantes Linux de la API nueva de montaje
 (`open_tree`/`move_mount`/`fsopen`/`fsconfig`/`fsmount`/`mount_setattr`),
 `OPEN_TREE_*`/`AT_*`, `MOUNT_ATTR_*` y `MountAttr` (32 bytes: `attr_set` 0,
@@ -44,15 +49,24 @@ La fuente canónica de los próximos pasos es [`tecnica.md`](tecnica.md) §7. El
 inventario de deuda y límites está en [`docs/README.md`](README.md) § Límites, deuda
 y próximos pasos. Esta página no duplica esas listas.
 
-Pendientes obligatorios del workspace:
+Pendientes del workspace:
 
-1. Identidad Kavrion sin romper la ABI Linux: la identidad propia sigue
-   pendiente, pero el contrato ABI Linux se mantiene.
-2. Reducir el tiempo de arranque.
-3. Garantizar la instalación completa de `xinstall`.
+1. Identidad Kavrion sin romper la ABI Linux: cerrada el 2026-12-17 con
+   `identity.rs` (`SYSNAME=Linux`, release `0.1.0-kavrion`). Verificado en VM:
+   `uname -a` -> `Linux kavrion 0.1.0-kavrion #1 Kavrion 0.1.0 x86_64 GNU/Linux`,
+   `hostnamectl` -> `Operating System: Kavrion`, `Kernel: Linux 0.1.0-kavrion`.
+2. Tiempo de arranque: cerrado el 2026-12-17 con la caché de directorios de
+   ext4; QEMU/OVMF/KVM baja de ~41 s a ~28 s de pared (kernel ~0.25 s,
+   userspace dominante).
+3. Instalación completa de `xinstall`: pendiente obligatorio restante; se está
+   gestionando en `kernel-packaging` (E2E core+autoinstalación con validación
+   post-instalación superada).
 
-Límites de alcance: ping/ICMP sigue pendiente en red; LUKS y el btrfs real
-quedan fuera del MVP.
+Límites de alcance: ping/ICMP sigue pendiente en red (faltan sockets ICMP
+`SOCK_DGRAM`/`SOCK_RAW`); el DNS externo no se puede verificar en el entorno;
+LUKS y el btrfs real quedan fuera del MVP; systemd mantiene el Warning/taint
+old-kernel por la versión numérica `0.1.0` (< 5.14); polkit y las ACL de
+journal tienen limitaciones conocidas.
 
 - Próximos tipos y flags: [`tecnica.md`](tecnica.md) §7.
 - Estado de fases del workspace y límites del contrato: [`docs/README.md`](README.md) § Límites, deuda y próximos pasos.

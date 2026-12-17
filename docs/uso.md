@@ -6,11 +6,11 @@
 cargo test -p kernel-abi --offline
 ```
 
-La suite de host suma **44 tests**.
+La suite de host suma **45 tests**.
 
 ## Verificación
 
-La matriz completa de host (44 tests), compilación bare-metal, lint y smokes de
+La matriz completa de host (45 tests), compilación bare-metal, lint y smokes de
 integración está en [`docs/README.md`](README.md) § Tests y verificación. El
 crate no tiene binario bare-metal propio: los smokes ejercitan la ABI a través
 de `kernel-core` y `kernel`.

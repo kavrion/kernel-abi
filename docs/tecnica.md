@@ -1,7 +1,7 @@
 # kernel-abi — documentación técnica
 
 **Versión:** 0.5 · **Fecha:** 2026-12-17 · **Estado:** contrato ABI inicial;
-44 tests de host
+45 tests de host
 
 ## 1. Propósito
 
@@ -75,6 +75,16 @@ cambio incompatible aquí rompe binarios Arch.
    `ANON_INODE_FS_MAGIC`, ...) y el módulo `st` con los bits de `f_flags`;
    `seccomp` modela `seccomp(2)` con `AUDIT_ARCH_X86_64`, `SECCOMP_*`,
    `SockFilter` (8 bytes), `SockFprog` (16 bytes) y `SeccompData` (64 bytes).
+8. **Identidad del kernel (`identity.rs`)**: `SYSNAME="Linux"` se mantiene para
+   la ABI de glibc/systemd/userland; el producto se publica como `PRODUCT =
+   "Kavrion"`, `PRODUCT_VERSION = "0.1.0"`, `RELEASE = "0.1.0-kavrion"`,
+   `VERSION = "#1 Kavrion 0.1.0"`, `MACHINE = "x86_64"` y `VERSION_LINE =
+   "Linux version 0.1.0-kavrion (Kavrion) #1 Kavrion 0.1.0"`. `OS_RELEASE`
+   copia `RELEASE` y `VERSION_SYSCTL` copia `VERSION`. `uname(2)` y
+   `/proc/sys/kernel/{ostype,osrelease,version}` consumen estas constantes;
+   `KERNEL_NAME`/`KERNEL_RELEASE` en `kernel` las toman de aquí. La versión
+   numérica `0.1.0` sigue disparando el Warning/taint old-kernel de systemd
+   (< 5.14), que es benigno y no rompe el arranque.
 
 ## 4. Interfaz pública
 
@@ -105,11 +115,11 @@ pub mod syscall { pub mod nr { pub const READ: u64 = 0; /* ... */ } }
 
 ## 6. Testing
 
-- `cargo test -p kernel-abi --offline` en host: 44 tests.
+- `cargo test -p kernel-abi --offline` en host: 45 tests.
 - Tests de `size_of`, `align_of`, `offset_of`.
-- Reparto actual: `caps` 3, `errno` 2, `types` 2, `flags` 4, `mount` 5,
-  `seccomp` 2, `signal` 2, `statfs` 2, `socket` 1, `structs` 18, `syscall` 2
-  (números comunes y encoding `ioprio`), `time` 1.
+- Reparto actual: `caps` 3, `errno` 2, `identity` 1, `types` 2, `flags` 4,
+  `mount` 5, `seccomp` 2, `signal` 2, `statfs` 2, `socket` 1, `structs` 18,
+  `syscall` 2 (números comunes y encoding `ioprio`), `time` 1.
 - En CI futuro: comparación con `statx`/`utsname` de Linux mediante un helper C
   o valores canónicos.
 
@@ -125,7 +135,10 @@ pub mod syscall { pub mod nr { pub const READ: u64 = 0; /* ... */ } }
    `statfs` y `caps` ya tienen módulo.
 4. Generar un test de conformidad contra los headers de Linux.
 5. Versionar el crate (`kernel_abi_version`) expuesto en `/proc/version`.
-6. Pendientes del workspace que condicionan el contrato: identidad Kavrion sin
-   romper la ABI Linux, reducir el tiempo de arranque y garantizar la
-   instalación completa de `xinstall`; ping/ICMP sigue pendiente y LUKS/btrfs
-   real quedan fuera del MVP.
+6. Pendientes del workspace que condicionan el contrato: la identidad Kavrion
+   (`identity.rs`, con `SYSNAME=Linux`) y el tiempo de arranque quedaron
+   cerrados el 2026-12-17; el pendiente obligatorio restante es la instalación
+   completa de `xinstall` (en curso en `kernel-packaging`). Límites conocidos:
+   ping sin sockets ICMP, DNS externo no verificable, LUKS/btrfs fuera del MVP,
+   Warning/taint old-kernel de systemd por versión numérica `0.1.0` y
+   limitaciones de polkit/ACL de journal.

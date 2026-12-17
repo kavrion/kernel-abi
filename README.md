@@ -3,7 +3,9 @@
 Contrato de ABI de userspace de Linux para kernel. Es la frontera pública: si esto
 cambia mal, los binarios Arch dejan de funcionar.
 
-Estado F2 (bloque ABI inicial); 44 tests de host.
+Estado F2 (bloque ABI inicial); 45 tests de host. Incluye el módulo `identity`
+(`SYSNAME=Linux`, `PRODUCT=Kavrion`, release `0.1.0-kavrion`) compartido por
+`uname(2)` y `/proc`.
 
 | Documento | Contenido |
 |---|---|

@@ -24,6 +24,7 @@ kernel-abi/
     ├── lib.rs
     ├── caps.rs
     ├── errno.rs
+    ├── identity.rs
     ├── types.rs
     ├── flags.rs
     ├── mount.rs
@@ -45,6 +46,7 @@ No hay carpeta `tests/`: los tests de host viven dentro de cada módulo.
 | `lib.rs` | 29 | Declara módulos y re-exporta los tipos base. | `Errno`, `Result`, `CloneArgs`, `Pid`, `Uid`, `Gid`, `Mode`, `Ino`, `Off`, `Size`, `SyscallResult`. |
 | `caps.rs` | 157 | ABI de capabilities (`capget`/`capset`) y versiones. | `CAP_LAST_CAP`, `CAP_*`, `LINUX_CAPABILITY_VERSION_3`, `CapUserHeader`, `CapUserData`. |
 | `errno.rs` | 223 | Números de error Linux x86_64 y conversiones. | `Errno` (`repr(i32)`), `Result`, `as_i32`, `as_i64`, `from_i32`. |
+| `identity.rs` | 47 | Identidad del kernel compartida por `uname(2)` y `/proc`: nombre de producto Kavrion con `SYSNAME` fijo en `Linux` para la ABI de userspace; versión `0.1.0` y release `0.1.0-kavrion`. | `SYSNAME`, `PRODUCT`, `PRODUCT_VERSION`, `RELEASE`, `VERSION`, `MACHINE`, `VERSION_LINE`, `OS_RELEASE`, `VERSION_SYSCTL`. |
 | `types.rs` | 92 | Newtypes escalares y constantes de argumentos. | `Pid`, `Uid`, `Gid`, `Mode`, `Dev`, `Ino`, `Off`, `Size`, `ClockId`, `SyscallResult`; módulos `at`, `seek`, `wait`, `rename`; `STD*_FILENO`. |
 | `flags.rs` | 283 | Flags de syscall como structs `repr(transparent)`. | `OpenFlags`, `AccessMode`, `MapFlags`, `ProtFlags`, `CloneFlags` (`NEWUTS`/`NEWIPC`/`NEWTIME` Linux), `StatxMask`, `EpollFlags`, `FutexFlags`, `xattr::*`/`XATTR_*`. |
 | `mount.rs` | 153 | Constantes y `struct mount_attr` de la API nueva de montaje Linux. | `FSOPEN_CLOEXEC`, `FSMOUNT_CLOEXEC`, `OPEN_TREE_*`, `AT_RECURSIVE`/`AT_SYMLINK_NOFOLLOW`/`AT_EMPTY_PATH`, `MountAttr`, `MOVE_MOUNT_*`, `MOUNT_ATTR_*`, `fsconfig::{SET_*, CMD_*}`. |
@@ -62,6 +64,7 @@ No hay carpeta `tests/`: los tests de host viven dentro de cada módulo.
 lib
 ├── caps
 ├── errno
+├── identity
 ├── types ──────> errno::Result
 ├── flags
 ├── mount
@@ -135,6 +138,7 @@ los valores de `include/uapi/linux/mount.h`.
 |---|---:|---|
 | `caps` | 3 | Layout de `cap_user_header_t`/`cap_user_data_t` y constantes. |
 | `errno` | 2 | Valores Linux y conversión `from_i32`. |
+| `identity` | 1 | Constantes de identidad (`SYSNAME` = `Linux`, producto `Kavrion`, release `0.1.0-kavrion`, `VERSION_LINE`) y compatibilidad Linux. |
 | `types` | 2 | Transparencia de newtypes y constantes `AT_*`. |
 | `flags` | 4 | Unión/intersección, `CloneFlags`, `StatxMask` y constantes de xattr. |
 | `mount` | 5 | Flags de descriptores, comandos `fsconfig`, flags de `move_mount`, atributos de montaje Linux y layout de `MountAttr`. |
@@ -145,7 +149,7 @@ los valores de `include/uapi/linux/mount.h`.
 | `structs` | 18 | Tamaños, alineaciones y offsets de todos los structs, incluidos `SockaddrNl`, `OpenHow`, `XattrArgs`, `Itimerspec`, `SignalfdSiginfo`, `Statfs` y `CloneArgs` VER0/VER1/VER2. |
 | `syscall` | 2 | Números de syscall comunes y encoding `ioprio`. |
 | `time` | 1 | `Timespec::from_nanos` y `as_nanos`. |
-| **Total** | **44** | |
+| **Total** | **45** | |
 
 Comandos:
 

@@ -41,7 +41,7 @@ la frontera pública y sus reglas; `tecnica.md` define el contrato en detalle;
 | [`tecnica.md`](tecnica.md) | Decisiones de diseño, layouts canónicos, niveles L0-L4, reparto de tests y próximos pasos. | Para entender por qué un tipo es así o qué garantiza un layout. | Implementador y reviewer. | §3 Decisiones, §4 Interfaz, §5 Niveles, §6 Testing |
 | [`estructura.md`](estructura.md) | Árbol de `src/`, responsabilidad por archivo, mapa de módulos, dónde añadir código y qué no debe entrar. | Antes de crear un tipo, mover un módulo o revisar límites de dependencia. | Implementador e integrador. | §2 Responsabilidad, §4 Dónde añadir, §6 Qué no entra, §7 Límites |
 
-No hay carpeta `tests/`, `benches/` ni `examples/` en este repo. Los 44 tests
+No hay carpeta `tests/`, `benches/` ni `examples/` en este repo. Los 45 tests
 de host viven en `#[cfg(test)] mod tests` dentro de cada módulo de `src/`.
 
 ## Mapa orientado a tareas
@@ -70,6 +70,7 @@ de host viven en `#[cfg(test)] mod tests` dentro de cada módulo de `src/`.
 | Raíz | [`../src/lib.rs`](../src/lib.rs) | Declara módulos y reexporta los tipos base. | `Errno`, `Result`, `CloneArgs`, `Pid`, `Uid`, `Gid`, `Mode`, `Off`, `Ino`, `Size`, `SyscallResult` | 0 |
 | `caps` | [`../src/caps.rs`](../src/caps.rs) | ABI de `capget`/`capset` y capability sets. | `CapUserHeader`, `CapUserData`, `CAP_*` | 3 |
 | `errno` | [`../src/errno.rs`](../src/errno.rs) | Números de error Linux x86_64 y conversión. | `Errno` (`repr(i32)`), `Result<T>`, `as_i32`, `as_i64`, `from_i32` | 2 |
+| `identity` | [`../src/identity.rs`](../src/identity.rs) | Identidad del kernel para `uname(2)` y `/proc`, manteniendo `SYSNAME=Linux` por compatibilidad de userspace. | `SYSNAME`, `PRODUCT`, `PRODUCT_VERSION`, `RELEASE`, `VERSION`, `MACHINE`, `VERSION_LINE`, `OS_RELEASE`, `VERSION_SYSCTL` | 1 |
 | `types` | [`../src/types.rs`](../src/types.rs) | Newtypes escalares y constantes de argumentos. | `Pid`, `Uid`, `Gid`, `Mode`, `Dev`, `Ino`, `Off`, `Size`, `ClockId`; módulos `at`, `seek`, `wait`, `rename`; `STD*_FILENO` | 2 |
 | `flags` | [`../src/flags.rs`](../src/flags.rs) | Flags como newtypes `repr(transparent)`. | `OpenFlags`, `AccessMode`, `MapFlags`, `ProtFlags`, `CloneFlags`, `StatxMask`, `EpollFlags`, `FutexFlags`; módulo `xattr` y `XATTR_*` | 4 |
 | `mount` | [`../src/mount.rs`](../src/mount.rs) | Constantes y `struct mount_attr` de la API nueva de montaje. | `FSOPEN_CLOEXEC`, `FSMOUNT_CLOEXEC`, `OPEN_TREE_*`, `AT_RECURSIVE`/`AT_SYMLINK_NOFOLLOW`/`AT_EMPTY_PATH`, `MountAttr`, `MOVE_MOUNT_*`, `MOUNT_ATTR_*`, `fsconfig::*` | 5 |
@@ -81,7 +82,7 @@ de host viven en `#[cfg(test)] mod tests` dentro de cada módulo de `src/`.
 | `syscall` | [`../src/syscall.rs`](../src/syscall.rs) | Números de syscall x86_64, codificación de `ioprio` (`WHO_*`, `CLASS_*`, `prio_value`/`prio_class`/`prio_data`) y módulos `inotify`/`waitid`. | `MAX_NR`, módulo `nr` (incluye `GETRUSAGE=98`, `SETHOSTNAME=170`, `SETDOMAINNAME=171`, `OPENAT2=437`, `SETXATTRAT` 463-466), módulos `ioprio`, `inotify` y `waitid` | 2 |
 | `time` | [`../src/time.rs`](../src/time.rs) | Relojes y helpers de tiempo. | `CLOCK_*`, `NSEC_PER_SEC`, `USEC_PER_SEC`, `tfd::*`, `Timespec::{new, from_nanos, as_nanos}`, `Timeval::from_micros` | 1 |
 
-Total: 44 tests de host. La tabla no repite el detalle de cada campo; para eso
+Total: 45 tests de host. La tabla no repite el detalle de cada campo; para eso
 está `tecnica.md` §3-§5 y el propio código. El módulo `ioprio` codifica el word
 de 16 bits (`class << 13 | data`) con clases `NONE`/`RT`/`BE`/`IDLE` y niveles
 `0..=7`; `inotify` expone las máscaras/flag Linux usadas por el kernel y
@@ -133,7 +134,7 @@ layouts comprobables sin `unsafe`.
 
 | Tipo | Qué cubre | Comando |
 |---|---|---|
-| Host (44) | Valores de `errno`, transparencia de newtypes, unión de flags, señales, tamaños/alineaciones/offsets, números de syscall, codificación `ioprio`, constantes y layouts de `seccomp`, capabilities y helpers de tiempo. | `cargo test -p kernel-abi --offline` |
+| Host (45) | Valores de `errno`, transparencia de newtypes, identidad del kernel, unión de flags, señales, tamaños/alineaciones/offsets, números de syscall, codificación `ioprio`, constantes y layouts de `seccomp`, capabilities y helpers de tiempo. | `cargo test -p kernel-abi --offline` |
 | Compilación bare-metal | Que el crate compila para el target del kernel sin `std`. | `cargo check -p kernel-abi --target x86_64-unknown-none --offline` |
 | Lint | Ausencia de avisos en el crate y sus tests. | `cargo clippy -p kernel-abi --all-targets --offline -- -D warnings` |
 | Integración externa | Comportamiento observable de syscalls y layouts a través del kernel y userland. | Smokes de `kernel-tests` |
@@ -166,16 +167,20 @@ el síntoma aparece primero en esos smokes, no en los tests de host.
   desde un entero, hay que ampliar la conversión y su test.
 - La conformidad automática contra headers de Linux sigue pendiente; hoy se usan
   valores y offsets canónicos en los tests de host.
-- No se versiona el crate ni se expone `kernel_abi_version` en `/proc/version`.
+- No se versiona el crate ni se expone `kernel_abi_version` en `/proc/version`;
+  la identidad visible sale de `identity.rs` (`RELEASE` `0.1.0-kavrion`,
+  `VERSION_LINE` `Linux version 0.1.0-kavrion (Kavrion) #1 Kavrion 0.1.0`).
 - El estado del workspace es F0 completo, F1 cerrado, F2 en curso (mmap
   file-backed, PTY e hilos ya operativos, con piezas de compartición y job
   control pendientes) y F3 con ext4 read-only, overlay y particiones. La ABI
   debe acompañar los syscalls nuevos sin cambiar layouts existentes.
 - Límites del MVP y pendientes del workspace: ping/ICMP sigue pendiente; LUKS
-  y el btrfs real quedan fuera del MVP; la identidad propia de Kavrion sigue
-  pendiente aunque se mantiene la ABI Linux. Los tres pendientes obligatorios
-  son identidad Kavrion sin romper la ABI Linux, reducir el tiempo de arranque
-  y garantizar la instalación completa de `xinstall`.
+  y el btrfs real quedan fuera del MVP; el DNS externo no se puede verificar en
+  el entorno; systemd mantiene el Warning/taint old-kernel por la versión
+  numérica `0.1.0` (< 5.14) aunque la identidad ya sea Kavrion; polkit y las
+  ACL de journal tienen limitaciones conocidas. La identidad Kavrion y el
+  tiempo de arranque quedaron cerrados el 2026-12-17; el pendiente obligatorio
+  restante es la instalación completa de `xinstall`.
 - Cualquier struct nuevo que cruce la syscall necesita test de tamaño, alineación
   y offsets; no se acepta un layout “razonable” sin comprobación.
 
