@@ -96,8 +96,25 @@ pub const CAP_BPF: u32 = 39;
 /// `CAP_CHECKPOINT_RESTORE`: checkpoint and restore processes.
 pub const CAP_CHECKPOINT_RESTORE: u32 = 40;
 
+/// `LINUX_CAPABILITY_VERSION_1`: one 32-bit word per capability set.
+pub const LINUX_CAPABILITY_VERSION_1: u32 = 0x1998_0330;
+/// `LINUX_CAPABILITY_VERSION_2`: two 32-bit words per capability set
+/// (deprecated in Linux in favour of version 3).
+pub const LINUX_CAPABILITY_VERSION_2: u32 = 0x2007_1026;
 /// `LINUX_CAPABILITY_VERSION_3`: two 32-bit words per capability set.
 pub const LINUX_CAPABILITY_VERSION_3: u32 = 0x2008_0522;
+
+/// Number of [`CapUserData`] entries used by `version`.
+///
+/// Versions 2 and 3 both carry two entries; version 1 only carries the low
+/// 32 capability bits. Unknown versions return `None`.
+pub const fn capability_data_entries(version: u32) -> Option<usize> {
+    match version {
+        LINUX_CAPABILITY_VERSION_1 => Some(1),
+        LINUX_CAPABILITY_VERSION_2 | LINUX_CAPABILITY_VERSION_3 => Some(2),
+        _ => None,
+    }
+}
 
 /// `struct __user_cap_header_struct`.
 #[repr(C)]
@@ -135,7 +152,13 @@ mod tests {
         assert_eq!(CAP_PERFMON, 38);
         assert_eq!(CAP_BPF, 39);
         assert_eq!(CAP_CHECKPOINT_RESTORE, 40);
+        assert_eq!(LINUX_CAPABILITY_VERSION_1, 0x1998_0330);
+        assert_eq!(LINUX_CAPABILITY_VERSION_2, 0x2007_1026);
         assert_eq!(LINUX_CAPABILITY_VERSION_3, 0x2008_0522);
+        assert_eq!(capability_data_entries(LINUX_CAPABILITY_VERSION_1), Some(1));
+        assert_eq!(capability_data_entries(LINUX_CAPABILITY_VERSION_2), Some(2));
+        assert_eq!(capability_data_entries(LINUX_CAPABILITY_VERSION_3), Some(2));
+        assert_eq!(capability_data_entries(0x2008_0521), None);
     }
 
     #[test]

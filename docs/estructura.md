@@ -28,6 +28,7 @@ kernel-abi/
     ├── types.rs
     ├── flags.rs
     ├── mount.rs
+    ├── quota.rs
     ├── seccomp.rs
     ├── signal.rs
     ├── socket.rs
@@ -44,18 +45,19 @@ No hay carpeta `tests/`: los tests de host viven dentro de cada módulo.
 | Archivo | Líneas | Responsabilidad | API principal |
 |---|---:|---|---|
 | `lib.rs` | 29 | Declara módulos y re-exporta los tipos base. | `Errno`, `Result`, `CloneArgs`, `Pid`, `Uid`, `Gid`, `Mode`, `Ino`, `Off`, `Size`, `SyscallResult`. |
-| `caps.rs` | 157 | ABI de capabilities (`capget`/`capset`) y versiones. | `CAP_LAST_CAP`, `CAP_*`, `LINUX_CAPABILITY_VERSION_3`, `CapUserHeader`, `CapUserData`. |
+| `caps.rs` | 173 | ABI de capabilities (`capget`/`capset`) y versiones 1/2/3. | `CAP_LAST_CAP`, `CAP_*`, `LINUX_CAPABILITY_VERSION_1/2/3`, `capability_data_entries`, `CapUserHeader`, `CapUserData`. |
 | `errno.rs` | 223 | Números de error Linux x86_64 y conversiones. | `Errno` (`repr(i32)`), `Result`, `as_i32`, `as_i64`, `from_i32`. |
 | `identity.rs` | 47 | Identidad del kernel compartida por `uname(2)` y `/proc`: nombre de producto Kavrion con `SYSNAME` fijo en `Linux` para la ABI de userspace; versión `0.1.0` y release `0.1.0-kavrion`. | `SYSNAME`, `PRODUCT`, `PRODUCT_VERSION`, `RELEASE`, `VERSION`, `MACHINE`, `VERSION_LINE`, `OS_RELEASE`, `VERSION_SYSCTL`. |
 | `types.rs` | 92 | Newtypes escalares y constantes de argumentos. | `Pid`, `Uid`, `Gid`, `Mode`, `Dev`, `Ino`, `Off`, `Size`, `ClockId`, `SyscallResult`; módulos `at`, `seek`, `wait`, `rename`; `STD*_FILENO`. |
 | `flags.rs` | 283 | Flags de syscall como structs `repr(transparent)`. | `OpenFlags`, `AccessMode`, `MapFlags`, `ProtFlags`, `CloneFlags` (`NEWUTS`/`NEWIPC`/`NEWTIME` Linux), `StatxMask`, `EpollFlags`, `FutexFlags`, `xattr::*`/`XATTR_*`. |
 | `mount.rs` | 153 | Constantes y `struct mount_attr` de la API nueva de montaje Linux. | `FSOPEN_CLOEXEC`, `FSMOUNT_CLOEXEC`, `OPEN_TREE_*`, `AT_RECURSIVE`/`AT_SYMLINK_NOFOLLOW`/`AT_EMPTY_PATH`, `MountAttr`, `MOVE_MOUNT_*`, `MOUNT_ATTR_*`, `fsconfig::{SET_*, CMD_*}`. |
+| `quota.rs` | 93 | ABI de cuotas Linux (`quotactl_fd` y `struct dqblk`). | `USRQUOTA`/`GRPQUOTA`/`PRJQUOTA`/`MAXQUOTAS`, `qcmd`, `Q_GETQUOTA`/`Q_SETQUOTA`/`Q_SYNC`/..., `Dqblk` (72 bytes). |
 | `seccomp.rs` | 132 | ABI de `seccomp(2)`: constantes, `sock_filter`/`sock_fprog` y `seccomp_data`. | `AUDIT_ARCH_X86_64`, `SECCOMP_*`, `SockFilter`, `SockFprog`, `SeccompData`. |
-| `signal.rs` | 91 | Números de señal y flags de `sigaction`/`sigprocmask`/`signalfd`. | `Signal`, constantes `SIG*`, módulos `action`, `sig` y `sfd`, `SI_*`. |
+| `signal.rs` | 108 | Números de señal y flags de `sigaction`/`sigprocmask`/`signalfd`/`sigevent`. | `Signal`, constantes `SIG*`, módulos `action`, `sig`, `sfd` y `sigev`, `SI_USER`/`SI_QUEUE`/`SI_TIMER`/`SI_TKILL`. |
 | `socket.rs` | 43 | Estructuras de control de sockets (`SCM_CREDENTIALS` y `SCM_RIGHTS`). | `Ucred` (12 bytes), `CmsgHdr` (16 bytes). |
 | `statfs.rs` | 91 | Magias de filesystem y bits de `f_flags`. | `*_MAGIC`, módulo `st` (`RDONLY`, `NOSUID`, `NODEV`, `NOEXEC`, `RELATIME`, `VALID`, ...). |
-| `structs.rs` | 617 | Estructuras `repr(C)` que cruzan la syscall. | `Timespec`, `Timeval`, `Stat`, `UtsName`, `OpenHow`, `XattrArgs`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `Itimerspec`, `SignalfdSiginfo`, `Fsid`, `Statfs`, `SockaddrIn`, `SockaddrNl`, `SockaddrUn`, `Rlimit`, `StatxTimestamp`, `Statx`, `CloneArgs`, `EpollEvent`, `LinuxDirent`, `LinuxDirent64`; reexporta `Ucred`/`CmsgHdr`. |
-| `syscall.rs` | 458 | Números de syscall x86_64, `MAX_NR=466`, encoding `ioprio`, módulos `inotify`, `ioprio` y `waitid`. | `MAX_NR`, módulo `nr` (incluye `GETRUSAGE=98`, `SETHOSTNAME=170`, `SETDOMAINNAME=171`, `OPENAT2=437`, `NAME_TO_HANDLE_AT`, `BPF`, `COPY_FILE_RANGE`, `SETXATTRAT` 463-466), módulos `ioprio`, `inotify` y `waitid`. |
+| `structs.rs` | 672 | Estructuras `repr(C)` que cruzan la syscall. | `Timespec`, `Timeval`, `Stat`, `UtsName`, `OpenHow`, `XattrArgs`, `IoVec`, `WinSize`, `Termios`, `PollFd`, `Itimerspec`, `Itimerval`, `SigEvent`, `SignalfdSiginfo`, `Fsid`, `Statfs`, `SockaddrIn`, `SockaddrNl`, `SockaddrUn`, `Rlimit`, `StatxTimestamp`, `Statx`, `CloneArgs`, `EpollEvent`, `LinuxDirent`, `LinuxDirent64`; reexporta `Ucred`/`CmsgHdr`. |
+| `syscall.rs` | 470 | Números de syscall x86_64, `MAX_NR=466`, encoding `ioprio`, módulos `inotify`, `ioprio` y `waitid`. | `MAX_NR`, módulo `nr` (incluye `GETRUSAGE=98`, `IOPERM=173`, `SETHOSTNAME=170`, `SETDOMAINNAME=171`, `TIMER_CREATE` 222-226, `GET_MEMPOLICY=239`, `OPENAT2=437`, `MOUNT_SETATTR=442`, `QUOTACTL_FD=443`, `NAME_TO_HANDLE_AT`, `BPF`, `COPY_FILE_RANGE`, `SETXATTRAT` 463-466), módulos `ioprio`, `inotify` y `waitid`. |
 | `time.rs` | 71 | Constantes de reloj y helpers de tiempo. | `CLOCK_*`, `NSEC_PER_SEC`, `USEC_PER_SEC`, `tfd::*`, `Timespec::{new,from_nanos,as_nanos}`, `Timeval::from_micros`. |
 
 ## 3. Mapa de módulos
@@ -68,6 +70,7 @@ lib
 ├── types ──────> errno::Result
 ├── flags
 ├── mount
+├── quota
 ├── seccomp
 ├── signal
 ├── socket
@@ -142,14 +145,15 @@ los valores de `include/uapi/linux/mount.h`.
 | `types` | 2 | Transparencia de newtypes y constantes `AT_*`. |
 | `flags` | 4 | Unión/intersección, `CloneFlags`, `StatxMask` y constantes de xattr. |
 | `mount` | 5 | Flags de descriptores, comandos `fsconfig`, flags de `move_mount`, atributos de montaje Linux y layout de `MountAttr`. |
+| `quota` | 2 | Comandos `QCMD`/`Q_*` y layout de `Dqblk` (72 bytes) contra Linux x86_64. |
 | `seccomp` | 2 | Constantes `SECCOMP_*`, `SockFilter`/`SockFprog` y layout de `SeccompData`. |
 | `signal` | 2 | Señales comunes y flags de `signalfd`. |
 | `statfs` | 2 | Magias de filesystem y bits de flags. |
 | `socket` | 1 | Layout de `Ucred` (12 bytes) y `CmsgHdr` (16 bytes) usados por `SCM_CREDENTIALS`; `SCM_RIGHTS` lleva un array nativo de `int` tras el `cmsghdr`. |
-| `structs` | 18 | Tamaños, alineaciones y offsets de todos los structs, incluidos `SockaddrNl`, `OpenHow`, `XattrArgs`, `Itimerspec`, `SignalfdSiginfo`, `Statfs` y `CloneArgs` VER0/VER1/VER2. |
+| `structs` | 18 | Tamaños, alineaciones y offsets de todos los structs, incluidos `SockaddrNl`, `OpenHow`, `XattrArgs`, `Itimerspec`, `Itimerval`, `SigEvent`, `SignalfdSiginfo`, `Statfs` y `CloneArgs` VER0/VER1/VER2. |
 | `syscall` | 2 | Números de syscall comunes y encoding `ioprio`. |
 | `time` | 1 | `Timespec::from_nanos` y `as_nanos`. |
-| **Total** | **45** | |
+| **Total** | **47** | |
 
 Comandos:
 

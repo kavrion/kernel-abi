@@ -49,6 +49,8 @@ pub mod nr {
     pub const SCHED_GETPARAM: u64 = 143;
     pub const SCHED_SETSCHEDULER: u64 = 144;
     pub const SCHED_GETSCHEDULER: u64 = 145;
+    pub const SCHED_GET_PRIORITY_MAX: u64 = 146;
+    pub const SCHED_GET_PRIORITY_MIN: u64 = 147;
     pub const SETTIMEOFDAY: u64 = 164;
     pub const KCMP: u64 = 312;
     pub const GETPID: u64 = 39;
@@ -160,6 +162,7 @@ pub mod nr {
     pub const REBOOT: u64 = 169;
     pub const SETHOSTNAME: u64 = 170;
     pub const SETDOMAINNAME: u64 = 171;
+    pub const IOPERM: u64 = 173;
     pub const GETTID: u64 = 186;
     pub const SETXATTR: u64 = 188;
     pub const LSETXATTR: u64 = 189;
@@ -198,6 +201,7 @@ pub mod nr {
     pub const EPOLL_CTL: u64 = 233;
     pub const TGKILL: u64 = 234;
     pub const UTIMES: u64 = 235;
+    pub const GET_MEMPOLICY: u64 = 239;
     pub const WAITID: u64 = 247;
     pub const ADD_KEY: u64 = 248;
     pub const REQUEST_KEY: u64 = 249;
@@ -279,6 +283,7 @@ pub mod nr {
     pub const PROCESS_MADVISE: u64 = 440;
     pub const EPOLL_PWAIT2: u64 = 441;
     pub const MOUNT_SETATTR: u64 = 442;
+    pub const QUOTACTL_FD: u64 = 443;
     pub const LANDLOCK_CREATE_RULESET: u64 = 444;
     pub const LANDLOCK_ADD_RULE: u64 = 445;
     pub const LANDLOCK_RESTRICT_SELF: u64 = 446;
@@ -412,6 +417,7 @@ mod tests {
         assert_eq!(nr::FSPICK, 433);
         assert_eq!(nr::CLONE3, 435);
         assert_eq!(nr::MOUNT_SETATTR, 442);
+        assert_eq!(nr::QUOTACTL_FD, 443);
         assert_eq!(nr::IOPRIO_SET, 251);
         assert_eq!(nr::IOPRIO_GET, 252);
         assert_eq!(nr::RT_SIGTIMEDWAIT, 128);
@@ -420,10 +426,19 @@ mod tests {
         assert_eq!(nr::SCHED_GETPARAM, 143);
         assert_eq!(nr::SCHED_SETSCHEDULER, 144);
         assert_eq!(nr::SCHED_GETSCHEDULER, 145);
+        assert_eq!(nr::SCHED_GET_PRIORITY_MAX, 146);
+        assert_eq!(nr::SCHED_GET_PRIORITY_MIN, 147);
         assert_eq!(nr::SETTIMEOFDAY, 164);
         assert_eq!(nr::SETHOSTNAME, 170);
         assert_eq!(nr::SETDOMAINNAME, 171);
+        assert_eq!(nr::IOPERM, 173);
         assert_eq!(nr::FADVISE64, 221);
+        assert_eq!(nr::TIMER_CREATE, 222);
+        assert_eq!(nr::TIMER_SETTIME, 223);
+        assert_eq!(nr::TIMER_GETTIME, 224);
+        assert_eq!(nr::TIMER_GETOVERRUN, 225);
+        assert_eq!(nr::TIMER_DELETE, 226);
+        assert_eq!(nr::GET_MEMPOLICY, 239);
         assert_eq!(nr::ADD_KEY, 248);
         assert_eq!(nr::NAME_TO_HANDLE_AT, 303);
         assert_eq!(nr::OPEN_BY_HANDLE_AT, 304);

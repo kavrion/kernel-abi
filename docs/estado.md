@@ -20,12 +20,12 @@ nivel. Los `AT_*` de `types` siguen los valores Linux (`AT_FDCWD = -100`,
 `GETRUSAGE=98`, `SETHOSTNAME=170`, `SETDOMAINNAME=171`, `NAME_TO_HANDLE_AT`,
 `OPEN_BY_HANDLE_AT`, `BPF`, `COPY_FILE_RANGE`, `OPEN_TREE=428`,
 `MOVE_MOUNT=429`, `FSOPEN=430`, `FSCONFIG=431`, `FSMOUNT=432`, `FSPICK=433`,
-`OPENAT2=437`, `MOUNT_SETATTR=442`, `SETXATTRAT=463` y los números 464-466
+`OPENAT2=437`, `MOUNT_SETATTR=442`, `QUOTACTL_FD=443`, `SETXATTRAT=463` y los números 464-466
 (`MAX_NR=466`). El módulo `identity` fija la identidad del kernel
 (`SYSNAME="Linux"`, `PRODUCT="Kavrion"`, `PRODUCT_VERSION="0.1.0"`,
 `RELEASE="0.1.0-kavrion"`, `VERSION="#1 Kavrion 0.1.0"`, `MACHINE="x86_64"`,
 `VERSION_LINE="Linux version 0.1.0-kavrion (Kavrion) #1 Kavrion 0.1.0"`,
-`OS_RELEASE=RELEASE` y `VERSION_SYSCTL=VERSION`). La suite de host suma 45
+`OS_RELEASE=RELEASE` y `VERSION_SYSCTL=VERSION`). La suite de host suma 47
 tests (incluye identidad, encoding `ioprio`, layouts de
 `open_how`/`xattr_args`/`MountAttr` y los números nuevos). El módulo
 `mount` añade las constantes Linux de la API nueva de montaje

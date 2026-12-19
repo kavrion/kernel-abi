@@ -1,7 +1,7 @@
 # kernel-abi — documentación técnica
 
 **Versión:** 0.5 · **Fecha:** 2026-12-17 · **Estado:** contrato ABI inicial;
-45 tests de host
+47 tests de host
 
 ## 1. Propósito
 
@@ -33,7 +33,9 @@ cambio incompatible aquí rompe binarios Arch.
    `LinuxDirent64` describen las cabeceras de 18 y 19 bytes de `getdents` y
    `getdents64`. `OpenHow` (24 bytes: `flags`/`mode`/`resolve` en 0/8/16) modela
    `openat2` y `XattrArgs` (16 bytes: `value`/`size`/`flags` en 0/8/12) la
-   familia `*xattrat`. También están `Itimerspec` (32 bytes),
+   familia `*xattrat`. También están `Itimerspec` (32 bytes), `Itimerval`
+   (32 bytes, dos `Timeval` en microsegundos para `getitimer`/`setitimer`),
+   `SigEvent` (64 bytes: valor/signo/notify/tid y relleno),
    `SignalfdSiginfo` (128 bytes), `Fsid` (8 bytes) y `Statfs` (120 bytes), más
    `UtsName` (390 bytes) y `Rlimit`.
    `SockaddrNl` ocupa 12 bytes (familia 0, pad 2, pid 4, groups 8); en
@@ -57,9 +59,10 @@ cambio incompatible aquí rompe binarios Arch.
    (`CLASS_NONE`/`RT`/`BE`/`IDLE`, `NR_LEVELS=8`, `DATA_MASK=0x1fff`) con
    `prio_value`/`prio_class`/`prio_data`; `nr` incluye `GETRUSAGE=98`,
    `SETHOSTNAME=170`, `SETDOMAINNAME=171`, `NAME_TO_HANDLE_AT=303`,
-   `OPEN_BY_HANDLE_AT=304`, `BPF=321`, `COPY_FILE_RANGE=326`, `OPEN_TREE=428`,
+   `OPEN_BY_HANDLE_AT=304`, `BPF=321`, `COPY_FILE_RANGE=326`, `IOPERM=173`,
+   `TIMER_CREATE=222`..`TIMER_DELETE=226`, `GET_MEMPOLICY=239`, `OPEN_TREE=428`,
    `MOVE_MOUNT=429`, `FSOPEN=430`, `FSCONFIG=431`, `FSMOUNT=432`, `FSPICK=433`,
-   `OPENAT2=437`, `MOUNT_SETATTR=442`, `SETXATTRAT=463`, `GETXATTRAT=464`,
+   `OPENAT2=437`, `MOUNT_SETATTR=442`, `QUOTACTL_FD=443`, `SETXATTRAT=463`, `GETXATTRAT=464`,
    `LISTXATTRAT=465` y `REMOVEXATTRAT=466` (`MAX_NR=466`). `CloneFlags`
    corrige `NEWUTS=0x04000000`, `NEWIPC=0x08000000` y añade `NEWTIME=0x80`.
    `syscall::inotify` expone las máscaras y flags (`ONESHOT`,
@@ -68,14 +71,24 @@ cambio incompatible aquí rompe binarios Arch.
    `CLD_*`.
 6. **Sin `unsafe`**: este crate no toca memoria; solo describe el contrato.
 7. **Módulos de contrato base**: `caps` fija `CAP_LAST_CAP=40`,
-   `CAP_*` (0..=40), `LINUX_CAPABILITY_VERSION_3 = 0x2008_0522`,
-   `CapUserHeader` (8 bytes) y `CapUserData` (12 bytes); `statfs` fija las
+   `CAP_*` (0..=40), `LINUX_CAPABILITY_VERSION_1 = 0x1998_0330`,
+   `LINUX_CAPABILITY_VERSION_2 = 0x2007_1026`,
+   `LINUX_CAPABILITY_VERSION_3 = 0x2008_0522`,
+   `capability_data_entries()` (1 entrada para v1, 2 para v2/v3),
+   `CapUserHeader` (8 bytes) y `CapUserData` (12 bytes); `signal` incluye
+   `SI_TIMER=-2` y el módulo `sigev` (`SIGNAL=0`, `NONE=1`, `THREAD=2`,
+   `THREAD_ID=4`); `statfs` fija las
    magias (`TMPFS_MAGIC`, `PROC_SUPER_MAGIC`, `EXT4_SUPER_MAGIC`,
    `SYSFS_MAGIC`, `V9FS_MAGIC`, `PIPEFS_MAGIC`, `SOCKFS_MAGIC`,
    `ANON_INODE_FS_MAGIC`, ...) y el módulo `st` con los bits de `f_flags`;
    `seccomp` modela `seccomp(2)` con `AUDIT_ARCH_X86_64`, `SECCOMP_*`,
    `SockFilter` (8 bytes), `SockFprog` (16 bytes) y `SeccompData` (64 bytes).
-8. **Identidad del kernel (`identity.rs`)**: `SYSNAME="Linux"` se mantiene para
+8. **Cuotas (`quota.rs`)**: constantes Linux `USRQUOTA`/`GRPQUOTA`/`PRJQUOTA`,
+   `MAXQUOTAS=3`, `SUBCMDMASK`/`SUBCMDSHIFT`, comandos `Q_SYNC`..`Q_GETNEXTQUOTA`,
+   `qcmd(cmd, type)` y `Dqblk` (`repr(C)`, 72 bytes con `dqb_valid` en el
+   offset 64). El kernel implementa `quotactl_fd` (443) con validación de fd y
+   tipo y `-ENOSYS` para filesystems sin soporte de cuota.
+9. **Identidad del kernel (`identity.rs`)**: `SYSNAME="Linux"` se mantiene para
    la ABI de glibc/systemd/userland; el producto se publica como `PRODUCT =
    "Kavrion"`, `PRODUCT_VERSION = "0.1.0"`, `RELEASE = "0.1.0-kavrion"`,
    `VERSION = "#1 Kavrion 0.1.0"`, `MACHINE = "x86_64"` y `VERSION_LINE =
@@ -115,7 +128,7 @@ pub mod syscall { pub mod nr { pub const READ: u64 = 0; /* ... */ } }
 
 ## 6. Testing
 
-- `cargo test -p kernel-abi --offline` en host: 45 tests.
+- `cargo test -p kernel-abi --offline` en host: 47 tests.
 - Tests de `size_of`, `align_of`, `offset_of`.
 - Reparto actual: `caps` 3, `errno` 2, `identity` 1, `types` 2, `flags` 4,
   `mount` 5, `seccomp` 2, `signal` 2, `statfs` 2, `socket` 1, `structs` 18,

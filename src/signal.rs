@@ -63,10 +63,24 @@ pub mod sfd {
     pub const NONBLOCK: u32 = 0o4000;
 }
 
+/// `sigevent.sigev_notify` selectors (x86_64 Linux).
+pub mod sigev {
+    /// Deliver `sigev_signo` with an `SI_TIMER` `siginfo`.
+    pub const SIGNAL: i32 = 0;
+    /// No notification; the timer only records state and overruns.
+    pub const NONE: i32 = 1;
+    /// Userspace (glibc) thread notification; the kernel rejects it.
+    pub const THREAD: i32 = 2;
+    /// Deliver to the thread named by `sigev_notify_thread_id`.
+    pub const THREAD_ID: i32 = 4;
+}
+
 /// `ssi_code` value of a userspace-generated signal.
 pub const SI_USER: i32 = 0;
 /// `si_code` value for `sigqueue`/`rt_sigqueueinfo`.
 pub const SI_QUEUE: i32 = -1;
+/// `si_code` value for a POSIX timer expiration.
+pub const SI_TIMER: i32 = -2;
 /// `si_code` value reserved for `tgkill`; userspace may not forge it.
 pub const SI_TKILL: i32 = -6;
 
@@ -87,5 +101,10 @@ mod tests {
         assert_eq!(sfd::CLOEXEC, 0o2000000);
         assert_eq!(sfd::NONBLOCK, 0o4000);
         assert_eq!(SI_USER, 0);
+        assert_eq!(SI_TIMER, -2);
+        assert_eq!(sigev::SIGNAL, 0);
+        assert_eq!(sigev::NONE, 1);
+        assert_eq!(sigev::THREAD, 2);
+        assert_eq!(sigev::THREAD_ID, 4);
     }
 }
