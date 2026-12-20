@@ -1,6 +1,6 @@
 # kernel-abi — documentación técnica
 
-**Versión:** 0.5 · **Fecha:** 2026-12-17 · **Estado:** contrato ABI inicial;
+**Versión:** 0.5 · **Fecha:** 2026-12-20 · **Estado:** contrato ABI vigente;
 47 tests de host
 
 ## 1. Propósito
@@ -92,7 +92,7 @@ cambio incompatible aquí rompe binarios Arch.
    la ABI de glibc/systemd/userland; el producto se publica como `PRODUCT =
    "Kavrion"`, `PRODUCT_VERSION = "0.1.0"`, `RELEASE = "0.1.0-kavrion"`,
    `VERSION = "#1 Kavrion 0.1.0"`, `MACHINE = "x86_64"` y `VERSION_LINE =
-   "Linux version 0.1.0-kavrion (Kavrion) #1 Kavrion 0.1.0"`. `OS_RELEASE`
+   "Kavrion version 0.1.0-kavrion (Kavrion) #1 Kavrion 0.1.0"`. `OS_RELEASE`
    copia `RELEASE` y `VERSION_SYSCTL` copia `VERSION`. `uname(2)` y
    `/proc/sys/kernel/{ostype,osrelease,version}` consumen estas constantes;
    `KERNEL_NAME`/`KERNEL_RELEASE` en `kernel` las toman de aquí. La versión
@@ -148,10 +148,14 @@ pub mod syscall { pub mod nr { pub const READ: u64 = 0; /* ... */ } }
    `statfs` y `caps` ya tienen módulo.
 4. Generar un test de conformidad contra los headers de Linux.
 5. Versionar el crate (`kernel_abi_version`) expuesto en `/proc/version`.
-6. Pendientes del workspace que condicionan el contrato: la identidad Kavrion
-   (`identity.rs`, con `SYSNAME=Linux`) y el tiempo de arranque quedaron
-   cerrados el 2026-12-17; el pendiente obligatorio restante es la instalación
-   completa de `xinstall` (en curso en `kernel-packaging`). Límites conocidos:
-   ping sin sockets ICMP, DNS externo no verificable, LUKS/btrfs fuera del MVP,
-   Warning/taint old-kernel de systemd por versión numérica `0.1.0` y
-   limitaciones de polkit/ACL de journal.
+6. Estado del workspace que condiciona el contrato: F6 integra red TCP fiable,
+   DHCP con renovación/rebinding, ICMP `SOCK_DGRAM`/`SOCK_RAW` con
+   `ping_group_range`, netlink `ROUTE`, arranque e instalación. La identidad
+   Kavrion (`identity.rs`, con `SYSNAME=Linux`), el tiempo de arranque (~28 s
+   de pared) y `xinstall` quedaron cerrados el 2026-12-17, y el flujo instalado
+   se confirmó con la ISO online final del 2026-12-20. La ISO live aún usa el
+   kernel de compatibilidad Arch; ISO9660/SquashFS/loop para la live Kavrion
+   son el siguiente hito. Límites conocidos: DNS externo no verificable, errores
+   ICMP completos pendientes, LUKS/btrfs fuera del MVP, Warning/taint old-kernel
+   de systemd por versión numérica `0.1.0` y limitaciones de polkit/ACL de
+   journal.

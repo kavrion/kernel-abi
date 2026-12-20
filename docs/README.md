@@ -35,7 +35,7 @@ la frontera pública y sus reglas; `tecnica.md` define el contrato en detalle;
 |---|---|---|---|---|
 | [`../README.md`](../README.md) | Índice del repositorio | Enlaces a las páginas de `docs/` | Primera lectura | Enlaces |
 | [`contrato.md`](contrato.md) | Propósito, tabla de módulos, reglas y enlaces a los documentos canónicos. | Para entender qué cubre el contrato y qué no se puede cambiar. | Implementador, reviewer, integrador. | Propósito, Contenido, Reglas |
-| [`estado.md`](estado.md) | Estado F2, layouts implementados y enlaces a roadmap y deuda. | Para saber qué está hecho y dónde están los pendientes. | Implementador y reviewer. | Estado, Roadmap y pendientes |
+| [`estado.md`](estado.md) | Estado actual, layouts implementados y enlaces a roadmap y deuda. | Para saber qué está hecho y dónde están los pendientes. | Implementador y reviewer. | Estado, Roadmap y pendientes |
 | [`uso.md`](uso.md) | Comando de build, verificación y dependencia del workspace. | Para compilar y ejecutar la suite de host. | Implementador e integrador. | Build, Verificación, Workspace |
 | [`licencia.md`](licencia.md) | Licencia doble y referencias del repo. | Antes de redistribuir o citar el crate. | Integrador y release. | Licencia, Referencias |
 | [`tecnica.md`](tecnica.md) | Decisiones de diseño, layouts canónicos, niveles L0-L4, reparto de tests y próximos pasos. | Para entender por qué un tipo es así o qué garantiza un layout. | Implementador y reviewer. | §3 Decisiones, §4 Interfaz, §5 Niveles, §6 Testing |
@@ -170,18 +170,24 @@ el síntoma aparece primero en esos smokes, no en los tests de host.
   valores y offsets canónicos en los tests de host.
 - No se versiona el crate ni se expone `kernel_abi_version` en `/proc/version`;
   la identidad visible sale de `identity.rs` (`RELEASE` `0.1.0-kavrion`,
-  `VERSION_LINE` `Linux version 0.1.0-kavrion (Kavrion) #1 Kavrion 0.1.0`).
-- El estado del workspace es F0 completo, F1 cerrado, F2 en curso (mmap
-  file-backed, PTY e hilos ya operativos, con piezas de compartición y job
-  control pendientes) y F3 con ext4 read-only, overlay y particiones. La ABI
-  debe acompañar los syscalls nuevos sin cambiar layouts existentes.
-- Límites del MVP y pendientes del workspace: ping/ICMP sigue pendiente; LUKS
-  y el btrfs real quedan fuera del MVP; el DNS externo no se puede verificar en
-  el entorno; systemd mantiene el Warning/taint old-kernel por la versión
-  numérica `0.1.0` (< 5.14) aunque la identidad ya sea Kavrion; polkit y las
-  ACL de journal tienen limitaciones conocidas. La identidad Kavrion y el
-  tiempo de arranque quedaron cerrados el 2026-12-17; el pendiente obligatorio
-  restante es la instalación completa de `xinstall`.
+  `VERSION_LINE` `Kavrion version 0.1.0-kavrion (Kavrion) #1 Kavrion 0.1.0`).
+- Estado del workspace: F6 integra red TCP fiable, DHCP con renovación y
+  rebinding, ICMP `SOCK_DGRAM`/`SOCK_RAW` con
+  `/proc/sys/net/ipv4/ping_group_range`, netlink `ROUTE`, arranque de systemd
+  262 hasta Multi-User e instalación. La identidad Kavrion, el arranque de
+  ~28 s y `xinstall` quedaron cerrados el 2026-12-17; el flujo instalado se
+  confirmó con la ISO online final del 2026-12-20. La ISO live aún usa el
+  kernel de compatibilidad Arch enmascarado con `quiet`; Kavrion no tiene
+  todavía ISO9660, SquashFS ni dispositivos loop, que son el siguiente hito
+  para una live Kavrion completa. La ABI debe acompañar los syscalls nuevos sin
+  cambiar layouts existentes.
+- Límites del MVP y pendientes del workspace: el DNS externo no se puede
+  verificar en el entorno; faltan los errores ICMP completos; LUKS y el btrfs
+  real quedan fuera del MVP; systemd mantiene el Warning/taint old-kernel por
+  la versión numérica `0.1.0` (< 5.14) aunque la identidad ya sea Kavrion;
+  polkit y las ACL de journal tienen limitaciones conocidas. Siguen abiertos
+  hardware físico, scheduler SMP por CPU, aislamiento DMA estricto y CI
+  local/remota.
 - Cualquier struct nuevo que cruce la syscall necesita test de tamaño, alineación
   y offsets; no se acepta un layout “razonable” sin comprobación.
 
@@ -195,10 +201,14 @@ Dentro del workspace, por nombre:
   `kernel-drivers/docs/README.md`: consumidores de tipos ABI en sus capas.
 - `kernel-tests/qemu/README.md`: smokes que validan el contrato desde el
   userland.
-- `kernel-meta/docs/16-roadmap-y-hitos.md`, `17-adrs.md` y
-  `19-estandares-desarrollo.md`: fases, decisiones y checklist normativo.
-- `kernel-meta/docs/22-f2-dinamico-mmap-ldso.md`: contexto de la fase que más
-  presión pone hoy sobre `mmap`, `statx`, `termios` y `futex`.
+- [`docs/estado-y-roadmap.md`](../../../docs/estado-y-roadmap.md),
+  [`docs/estructura.md`](../../../docs/estructura.md) y
+  [`docs/build-y-pruebas.md`](../../../docs/build-y-pruebas.md): estado del
+  workspace, organización y validación.
+- [`kernel/docs/tecnica/03-memoria-y-page-cache.md`](../../kernel/docs/tecnica/03-memoria-y-page-cache.md)
+  y [`kernel/docs/tecnica/08-proximos-pasos.md`](../../kernel/docs/tecnica/08-proximos-pasos.md):
+  contexto de los subsistemas que más presión ponen sobre `mmap`, `statx`,
+  `termios` y `futex`.
 
 Reglas de dependencia:
 

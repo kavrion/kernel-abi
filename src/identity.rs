@@ -18,7 +18,7 @@ pub const VERSION: &str = concat!("#1 Kavrion ", env!("CARGO_PKG_VERSION"));
 pub const MACHINE: &str = "x86_64";
 /// `/proc/version` line.
 pub const VERSION_LINE: &str = concat!(
-    "Linux version ",
+    "Kavrion version ",
     env!("CARGO_PKG_VERSION"),
     "-kavrion (Kavrion) #1 Kavrion ",
     env!("CARGO_PKG_VERSION")
@@ -38,7 +38,7 @@ mod tests {
         assert!(RELEASE.ends_with("-kavrion"));
         assert!(RELEASE.starts_with(PRODUCT_VERSION));
         assert!(VERSION.contains(PRODUCT));
-        assert!(VERSION_LINE.starts_with("Linux version "));
+        assert!(VERSION_LINE.starts_with("Kavrion version "));
         assert!(VERSION_LINE.contains(RELEASE));
         assert!(VERSION_LINE.contains(PRODUCT));
         assert_eq!(OS_RELEASE, RELEASE);
