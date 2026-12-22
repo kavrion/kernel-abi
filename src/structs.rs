@@ -139,6 +139,32 @@ pub struct Itimerspec {
     pub it_value: Timespec,
 }
 
+/// `struct itimerval` (32 bytes on x86_64) used by `getitimer`/`setitimer`.
+///
+/// Unlike `itimerspec`, both fields are `timeval` values in microseconds.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Itimerval {
+    pub it_interval: Timeval,
+    pub it_value: Timeval,
+}
+
+/// `struct sigevent` (64 bytes on x86_64 Linux).
+///
+/// `sigev_value` occupies offset 0, `sigev_signo` offset 8, `sigev_notify`
+/// offset 12 and the union at offset 16. The union's first word is
+/// `sigev_notify_thread_id` (`_sigev_un._tid`); the rest of the union is kept
+/// as opaque padding so the kernel never exposes pointer-sized internals.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SigEvent {
+    pub sigev_value: u64,
+    pub sigev_signo: i32,
+    pub sigev_notify: i32,
+    pub sigev_notify_thread_id: i32,
+    pub __pad: [u64; 5],
+}
+
 /// `struct signalfd_siginfo` (128 bytes on x86_64).
 ///
 /// Only the fields needed to report a queued signal are filled; the rest stay
@@ -462,6 +488,19 @@ mod tests {
         assert_eq!(align_of::<Itimerspec>(), 8);
         assert_eq!(offset_of!(Itimerspec, it_interval), 0);
         assert_eq!(offset_of!(Itimerspec, it_value), 16);
+
+        assert_eq!(size_of::<SigEvent>(), 64);
+        assert_eq!(align_of::<SigEvent>(), 8);
+        assert_eq!(offset_of!(SigEvent, sigev_value), 0);
+        assert_eq!(offset_of!(SigEvent, sigev_signo), 8);
+        assert_eq!(offset_of!(SigEvent, sigev_notify), 12);
+        assert_eq!(offset_of!(SigEvent, sigev_notify_thread_id), 16);
+        assert_eq!(offset_of!(SigEvent, __pad), 24);
+
+        assert_eq!(size_of::<Itimerval>(), 32);
+        assert_eq!(align_of::<Itimerval>(), 8);
+        assert_eq!(offset_of!(Itimerval, it_interval), 0);
+        assert_eq!(offset_of!(Itimerval, it_value), 16);
     }
 
     #[test]
